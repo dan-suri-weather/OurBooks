@@ -57,6 +57,17 @@
   #rows.reads tr { cursor: pointer; }
   #note { margin: 0; padding: 12px; background: #fff4d6; border-bottom: 1px solid var(--line); font-size: 15px; }
   #empty { padding: 28px 20px; text-align: center; color: var(--muted); }
+  .pers th.who, .pers td.who { width: 58px; }
+  .pers tr.got td { background: #ffecd2; } .pers tr.want td { background: #ffe0ec; }
+  .mark { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid #bdbdbd; background: #fafafa; color: #555; font-size: 14px; padding: 0; }
+  .mark.on { color: #fff; font-weight: 700; } .mark.on[data-act=got] { background: #b85c00; border-color: #b85c00; } .mark.on[data-act=want] { background: #b8336a; border-color: #b8336a; }
+  .bar.p #fSort { flex-basis: 96px; } .bar.p select, .bar.p button { font-size: 15px; padding-left: 8px; padding-right: 8px; }
+  .mark:disabled { visibility: hidden; }
+  @media (max-width: 480px) {
+    .tabs button { font-size: 13px; padding: 6px 2px; }
+    .pers th.who, .pers td.who { width: 47px; padding-left: 2px; padding-right: 2px; font-size: 12px; }
+    .pers td, .pers th { padding-left: 8px; padding-right: 4px; }
+  }
   footer { font-size: 12px; color: var(--muted); text-align: center; padding: 5px 12px calc(env(safe-area-inset-bottom) + 5px); border-top: 1px solid var(--line); background: #f7f7f7; }
 
   dialog { border: 0; padding: 0; width: min(560px, 100vw); max-width: 100vw; max-height: 100dvh; border-radius: 14px; color: var(--ink); }
@@ -89,18 +100,23 @@
   <h1>Our Books</h1>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="" aria-selected="true">Our books</button>
+    <button role="tab" data-tab="p" aria-selected="false">Persephone</button>
     <button role="tab" data-tab="d" aria-selected="false">Dan's read list</button>
     <button role="tab" data-tab="s" aria-selected="false">Sarah's read list</button>
   </div>
   <div class="bar" id="checkBar"><button id="checkBtn" class="main">Do we have it? Scan or add a book</button></div>
   <div class="bar"><input id="q" type="search" placeholder="Search title, author or ISBN" aria-label="Search" autocomplete="off" autocorrect="off"></div>
-  <div class="bar">
+  <div class="bar" id="filters">
     <select id="fGenre" aria-label="Genre"></select>
     <select id="fRead" aria-label="Read by">
       <option value="">Read or not</option>
       <option value="d1">Dan has read</option><option value="d0">Dan hasn't read</option>
       <option value="s1">Sarah has read</option><option value="s0">Sarah hasn't read</option>
       <option value="b1">Both have read</option><option value="b0">Neither has read</option>
+    </select>
+    <select id="fGot" aria-label="Got or wanted" hidden>
+      <option value="">Got or not</option><option value="got">Got</option><option value="want">Want</option>
+      <option value="not">Not got</option><option value="none">Neither got nor wanted</option>
     </select>
     <select id="fHave" aria-label="In our books or not" hidden>
       <option value="">All books read</option><option value="y">We have it</option>
@@ -110,6 +126,7 @@
       <option value="t">Sort: title</option><option value="a">Sort: author</option><option value="n">Sort: newest added</option>
     </select>
     <button id="moreBtn">Backup…</button>
+    <button id="newBtn" hidden>Check for new</button>
     <button id="grBtn" hidden>Load Goodreads file</button>
     <input id="grFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
   </div>
@@ -123,7 +140,7 @@
   </table>
   <div id="empty" hidden></div>
 </main>
-<footer>V.1. Concept by dan-suri-weather, coded by Claude Code. New books looked up on Open Library.</footer>
+<footer>V.1. Concept by dan-suri-weather, coded by Claude Code. New books looked up on Open Library. Persephone list from persephonebooks.co.uk.</footer>
 
 <dialog id="checkDlg" aria-labelledby="checkH">
   <div class="dhead"><h2 id="checkH">Do we have it?</h2><button data-close>Close</button></div>
@@ -177,6 +194,24 @@
   </div>
 </dialog>
 
+<dialog id="pDlg" aria-labelledby="pH">
+  <div class="dhead"><h2 id="pH">Persephone</h2><button data-close>Close</button></div>
+  <div class="dbody" id="pBody"></div>
+</dialog>
+
+<dialog id="pMoreDlg" aria-labelledby="pMoreH">
+  <div class="dhead"><h2 id="pMoreH">Persephone backup</h2><button data-close>Close</button></div>
+  <div class="dbody">
+    <p style="margin-top:0">Saves the Persephone list with Got, Want and both of your read ticks.</p>
+    <div class="btns" style="margin-top:0"><button id="pExportBtn" class="go">Save to .csv</button></div>
+    <p>Adds the marks from a .csv file, including one from the old Persephone app. It only adds marks and never takes any off. Books marked Got go into our books if they aren't there already.</p>
+    <div class="btns" style="margin-top:0"><button id="pImportBtn">Load marks from a file</button></div>
+    <input id="pImportFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
+    <div id="pWho" hidden><p><b>Whose are the Read marks in this file?</b></p><div class="btns" style="margin-top:0"><button data-who="s">Sarah's</button><button data-who="d">Dan's</button></div></div>
+    <p id="pMsg" role="status"></p>
+  </div>
+</dialog>
+
 <dialog id="moreDlg" aria-labelledby="moreH">
   <div class="dhead"><h2 id="moreH">Backup and sharing</h2><button data-close>Close</button></div>
   <div class="dbody">
@@ -209,14 +244,19 @@ const GENRES = ['Art & Photography', 'Biography', 'Boxing', "Children's & Young 
   'Language & Reference', 'Maps & Walking', 'Penguin', 'Polar', 'Sci-Fi & Fantasy', 'Science & Maths', 'Space', 'Sport', 'Trains', 'Travel', 'Weather'];
 const KEYS = ['id', 't', 'a', 'g', 'd', 's', 'c', 'i', 'n'];
 const RKEYS = ['id', 't', 'a', 'i', 'y', 'p', 'r', 'm'];
+const PKEYS = ['id', 't', 'a', 'u', 'want', 'd', 's', 'm', 'n'];
 const NAME = { d: 'Dan', s: 'Sarah' };
-const K = { books: 'ob.books', reads: 'ob.reads', shas: 'ob.shas', pending: 'ob.pending', key: 'ob.key' };
+const K = { books: 'ob.books', reads: 'ob.reads', pers: 'ob.pers', pday: 'ob.pday', shas: 'ob.shas', pending: 'ob.pending', key: 'ob.key' };
 const PAGE = 120;
 
 let books = new Map();      // id -> {id, t title, a author, g genre, d Dan read, s Sarah read, c copies, i isbns, n added}
 // Read lists from Goodreads. id starts gd (Dan) or gs (Sarah) -> {id, t, a, i isbn, y date read, p date added, r stars, m match}
 // m: the id of our book, '?' + id if unsure, '-' if you said it isn't ours, '' if nothing like it was found
 let reads = new Map(), tab = '';
+// Persephone's own list. id is p + their number -> {id, t, a, u page on their site, want, d, s, m, n date we first saw it}
+// m: the id of our book that is this Persephone, '-' if our copy isn't one, '' if not known. While we have a copy, the read
+// ticks are that book's, so every tab shows the same ones; d and s here only count for books we don't have.
+let pers = new Map();
 let shas = {}, pending = [];  // pending: changes not yet on the shared list, [{id, f: {field: value}}]
 let list = [], shown = 0;
 
@@ -227,8 +267,8 @@ function store(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
   catch (e) { setSync('Could not save on this device: ' + e.message); return false; }
 }
-const isRead = id => /^g[ds]/.test(id), mapOf = id => isRead(id) ? reads : books, keysOf = id => isRead(id) ? RKEYS : KEYS;
-const saveBooks = () => store(K.books, [...books.values()].map(b => KEYS.map(k => b[k]))) && store(K.reads, [...reads.values()].map(b => RKEYS.map(k => b[k])));
+const isRead = id => /^g[ds]/.test(id), isPers = id => /^p\d+$/.test(id), mapOf = id => isRead(id) ? reads : isPers(id) ? pers : books, keysOf = id => isRead(id) ? RKEYS : isPers(id) ? PKEYS : KEYS;
+const saveBooks = () => store(K.books, [...books.values()].map(b => KEYS.map(k => b[k]))) && store(K.reads, [...reads.values()].map(b => RKEYS.map(k => b[k]))) && store(K.pers, [...pers.values()].filter(keepPers).map(b => PKEYS.map(k => b[k])));
 
 // ---- words and matching ----
 const norm = s => String(s || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -342,6 +382,7 @@ function visibleReads() {
     .sort((x, y) => sort === 'n' || sort === 'r' ? (sort === 'r' && y.r - x.r) || cmp(y.y || y.p, x.y || x.p) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
 }
 function visible() {
+  if (tab === 'p') return visiblePers();
   if (tab) return visibleReads();
   const raw = $('q').value.trim(), isbn = toIsbn(raw), terms = norm(raw).split(' ').filter(Boolean);
   const g = $('fGenre').value, r = $('fRead').value, sort = $('fSort').value;
@@ -364,23 +405,28 @@ const BADGE = { y: '<span class="badge">Ours</span>', '?': '<span class="badge a
 const readHtml = r => `<tr data-id="${esc(r.id)}"><td colspan="2"><button class="title"><b>${esc(r.t)}</b><span class="sub">${esc(aboutRead(r))}</span></button></td><td class="who">${BADGE[state(r)]}</td></tr>`;
 
 function render(keepPlace) {
-  $('thead').innerHTML = tab ? '<tr><th colspan="2">Book read</th><th class="who">In our books</th></tr>' : '<tr><th>Book</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr>';
-  $('rows').className = tab ? 'reads' : '';
+  $('thead').innerHTML = tab === 'p' ? '<tr><th>Persephone</th><th class="who">Got</th><th class="who">Want</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr>' : tab ? '<tr><th colspan="2">Book read</th><th class="who">In our books</th></tr>' : '<tr><th>Book</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr>';
+  $('rows').className = tab === 'p' ? '' : tab ? 'reads' : ''; $('thead').parentNode.className = tab === 'p' ? 'pers' : '';
   const top = $('main').scrollTop, had = shown;
   list = visible(); shown = 0; $('rows').innerHTML = '';
   more(keepPlace ? Math.max(had, PAGE) : PAGE);
   $('main').scrollTop = keepPlace ? top : 0;
   $('empty').hidden = list.length > 0;
-  $('empty').textContent = tab && books.size ? (listOf(tab).length ? 'No books match.' : `Nothing here yet. Tap "Load Goodreads file" and pick ${NAME[tab]}'s Goodreads export.`) : books.size ? 'No books match.' : !getKey()
+  $('empty').textContent = tab === 'p' ? 'No books match.' : tab && books.size ? (listOf(tab).length ? 'No books match.' : `Nothing here yet. Tap "Load Goodreads file" and pick ${NAME[tab]}'s Goodreads export.`) : books.size ? 'No books match.' : !getKey()
     ? 'Tap Backup… and enter the access key to see the books.' : 'No books yet. Tap Backup… to load a list from a .csv file.';
   fillGenreFilter(); summary();
 }
 function more(n = PAGE) {
   if (shown >= list.length) return;
-  $('rows').insertAdjacentHTML('beforeend', list.slice(shown, shown + n).map(tab ? readHtml : rowHtml).join(''));
+  $('rows').insertAdjacentHTML('beforeend', list.slice(shown, shown + n).map(tab === 'p' ? persHtml(persIndex()) : tab ? readHtml : rowHtml).join(''));
   shown = Math.min(shown + n, list.length);
 }
 function summary() {
+  if (tab === 'p') {
+    const ix = persIndex(), all = [...pers.values()].map(p => ({ want: p.want, ...stateOf(p, ix) })), n = f => all.filter(f).length;
+    $('summary').textContent = `${all.length} books · ${n(x => x.got)} got · ${n(x => x.want && !x.got)} wanted · Dan has read ${n(x => x.d)} · Sarah has read ${n(x => x.s)}` + (list.length !== all.length ? ` · showing ${list.length}` : '');
+    return;
+  }
   if (tab) {
     const all = listOf(tab), n = k => all.filter(r => state(r) === k).length;
     $('summary').textContent = `${NAME[tab]} has read ${all.length.toLocaleString()} · ${n('y')} in our books · ${n('?')} to check` + (list.length !== all.length ? ` · showing ${list.length}` : '');
@@ -409,6 +455,11 @@ function apply(id, f) {
     if (r) reads.set(id, prep(Object.assign(r, f)));
     return;
   }
+  if (isPers(id)) {
+    const p = pers.get(id) || (f.t ? blankPers(id) : null);
+    if (p) pers.set(id, prep(Object.assign(p, f)));
+    return;
+  }
   const b = books.get(id) || (f.t && 'n' in f ? { id, t: '', a: '', g: '', d: '', s: '', c: '1', i: '', n: '' } : null);
   if (!b) return;
   Object.assign(b, f); books.set(id, prep(b));
@@ -431,11 +482,11 @@ async function api(path, method = 'GET', body, raw) {
   if (!r.ok) throw Object.assign(new Error('GitHub replied ' + r.status), { status: r.status });
   return raw ? r.text() : r.json();
 }
-function fileOf(id) { if (isRead(id)) return 'read-' + id[1] + '.json'; let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'books-' + String(h % FILES).padStart(2, '0') + '.json'; }
+function fileOf(id) { if (isRead(id)) return 'read-' + id[1] + '.json'; if (isPers(id)) return 'persephone.json'; let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'books-' + String(h % FILES).padStart(2, '0') + '.json'; }
 const allFiles = () => Array.from({ length: FILES }, (_, i) => 'books-' + String(i).padStart(2, '0') + '.json');
 // One book per line, so GitHub's history shows what changed.
 function fileText(name) {
-  const rows = [...books.values(), ...reads.values()].filter(b => fileOf(b.id) === name).sort((x, y) => x.id < y.id ? -1 : 1);
+  const rows = [...books.values(), ...reads.values(), ...[...pers.values()].filter(keepPers)].filter(b => fileOf(b.id) === name).sort((x, y) => x.id < y.id ? -1 : 1);
   return '[\n' + rows.map(b => JSON.stringify(keysOf(b.id).map(k => b[k]))).join(',\n') + '\n]\n';
 }
 const base64 = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
@@ -447,7 +498,7 @@ function replace(name, sha) {
 }
 
 async function listFiles() {
-  try { return (await api('/contents/list')).filter(f => /^(books-\d+|read-[ds])\.json$/.test(f.name)); }
+  try { return (await api('/contents/list')).filter(f => /^(books-\d+|read-[ds]|persephone)\.json$/.test(f.name)); }
   catch (e) { if (e.status !== 404) throw e; }
   await api('');               // tells an empty repository from a key that can't open it
   return [];
@@ -460,10 +511,11 @@ async function pull() {
   const texts = await Promise.all(fresh.map(f => api('/git/blobs/' + f.sha, 'GET', null, true)));
   const rows = texts.map(t => JSON.parse(t));      // all must be readable before anything here is touched
   fresh.forEach((f, i) => {
-    for (const b of [...books.values(), ...reads.values()]) if (fileOf(b.id) === f.name) mapOf(b.id).delete(b.id);
+    for (const b of [...books.values(), ...reads.values(), ...pers.values()]) if (fileOf(b.id) === f.name) mapOf(b.id).delete(b.id);
     for (const row of rows[i]) { const b = {}; keysOf(row[0]).forEach((k, j) => { b[k] = String(row[j] ?? ''); }); mapOf(b.id).set(b.id, prep(b)); }
     shas[f.name] = f.sha;
   });
+  seedPers();
   for (const c of pending) apply(c.id, c.f);       // keep changes made here that haven't been sent yet
   return fresh.length > 0;
 }
@@ -495,6 +547,7 @@ async function sync() {
         await new Promise(r => setTimeout(r, 400 * (go + 1) + Math.random() * 400));
       }
     }
+    settlePers(); setTimeout(dailyCheck, 3000);
     setSync('Shared · up to date at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
     const n = pending.length, wait = n ? ` · ${n} change${n > 1 ? 's' : ''} waiting to be sent` : '';
@@ -623,7 +676,7 @@ async function checkIsbn(isbn) {
     $('result').innerHTML = box('maybe', 'Not found online', 'This exact barcode is not in your list, but you may have another edition. Type the title below to check.');
     showAdd({ i: isbn }); return;
   }
-  const { strong, weak } = similar(d.t, d.a), name = `<b>${esc(d.t)}</b>${d.a ? ' by ' + esc(d.a) : ''}`;
+  const { strong, weak } = similar(d.t, d.a), name = `<b>${esc(d.t)}</b>${d.a ? ' by ' + esc(d.a) : ''}`, p = persFor(d.t, d.a);
   if (strong.length) {
     $('result').innerHTML = box('yes', 'You already have this book', `${name}. It may be a different edition.`, strong) +
       '<div class="btns"><button type="button" id="sameBtn">Same book: remember this barcode</button><button type="button" id="anywayBtn">Add it as another book</button></div>';
@@ -636,7 +689,7 @@ async function checkIsbn(isbn) {
     return;
   }
   $('result').innerHTML = weak.length ? box('maybe', 'Probably not, but check these', name + '. You have books with similar titles:', weak)
-    : box('no', "No, you don't have it", name);
+    : box('no', "No, you don't have it", name + (p ? `. Persephone no. ${numOf(p)}${p.want ? ', and it\'s on the want list' : ''}.` : ''));
   showAdd({ ...d, i: isbn });
 }
 function checkTitle(text) {
@@ -818,8 +871,9 @@ function toCsv() {
     b.i.split(' ').filter(Boolean).map(x => x.slice(0, 3) + '-' + x.slice(3)).join(' '), b.n].map(v => csvCell(String(v))).join(','));   // the dash stops Excel rounding a lone ISBN
   return '\ufeff' + [HEAD.join(','), ...rows].join('\r\n');
 }
-function exportCsv() {
-  const name = `our-books-${today()}.csv`, file = new File([toCsv()], name, { type: 'text/csv' });
+const exportCsv = () => saveFile(toCsv(), `our-books-${today()}.csv`);
+function saveFile(text, name) {
+  const file = new File([text], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -926,21 +980,27 @@ function decide(m) {
 function setTab(t) {
   tab = t; note('');
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t);
-  for (const id of ['checkBar', 'fGenre', 'fRead', 'moreBtn']) $(id).hidden = !!t;
-  for (const id of ['fHave', 'grBtn']) $(id).hidden = !t;
-  $('fSort').options[2].text = t ? 'Sort: latest read' : 'Sort: newest added';
-  $('fSort').options.length = 3;
-  if (t) $('fSort').add(new Option('Sort: rating', 'r'));
+  const p = t === 'p', r = !!t && !p;
+  for (const id of ['checkBar', 'fGenre']) $(id).hidden = !!t;
+  for (const id of ['fRead', 'moreBtn']) $(id).hidden = r;
+  for (const id of ['fHave', 'grBtn']) $(id).hidden = !r;
+  for (const id of ['fGot', 'newBtn']) $(id).hidden = !p;
+  $('filters').classList.toggle('p', p); $('q').placeholder = p ? 'Search title, author or number' : 'Search title, author or ISBN';
+  $('fSort').options[2].text = p ? 'Sort: number' : t ? 'Sort: latest read' : 'Sort: newest added';
+  $('fSort').options.length = 3; $('fGot').value = ''; $('fRead').value = '';
+  if (r) $('fSort').add(new Option('Sort: rating', 'r'));
   $('fSort').value = t ? 'n' : 't'; $('fHave').value = ''; $('q').value = '';
   render();
 }
 
 // Adds books to the list, ticked if they are already on a read list (perhaps from a borrowed copy).
 function addBooks(fresh) {
-  const all = [], pool = [], byId = new Map();
+  const all = [], pool = [], byId = new Map(), ix = persIndex(), taken = new Set();
   for (const b of fresh) {
     const id = newId() + all.length, f = { t: b.t, a: b.a, g: b.g, i: b.i, c: b.c || '1', d: b.d || '', s: b.s || '', n: b.n || today() };
     all.push({ id, f }); byId.set(id, f); pool.push(prep({ id, ...f }));
+    const p = b.p || (/^978(1903155|1906462|1910263)\d{3}$/.test(f.i) && persFor(f.t, f.a));     // its barcode is a Persephone one
+    if (p && !taken.has(p.id) && !gotBook(p, ix)) { taken.add(p.id); all.push({ id: p.id, f: { m: id, want: '' } }); }
   }
   for (const r of reads.values()) if (r.m !== '-' && state(r) === 'n') {
     const m = matchRead(r, pool); if (!m) continue;
@@ -966,6 +1026,302 @@ async function addFromFile(file) {
   $('msg').textContent = `Added ${fresh.length}, so there are now ${books.size.toLocaleString()} books.` + left + (n('d') || n('s') ? ` Ticked as read from the read lists: Dan ${n('d')}, Sarah ${n('s')}.` : '');
 }
 
+// ---- Persephone ----
+const PERS_SITE = 'https://persephonebooks.co.uk/', PGENRE = { B: 'Biography', H: 'History & Politics', C: 'Cookery & Drink', G: 'Hobbies, Crafts & Lego', '': 'Fiction & Classics' };
+// number | title | author | page on their site | genre, if not fiction | y if it was on our shelves on 31 Dec 2026
+const SEED = new Map(`1|William – an Englishman|Cicely Hamilton|william-an-englishman||y
+2|Mariana|Monica Dickens|mariana||y
+3|Someone at a Distance|Dorothy Whipple|someone-at-a-distance||
+4|Fidelity|Susan Glaspell|fidelity||
+5|An Interrupted Life: The Diaries and Letters of Etty Hillesum 1941–43|Etty Hillesum|an-interrupted-life-the-diaries-and-letters-of-etty-hillesum-1941-43|B|
+6|The Victorian Chaise-longue|Marghanita Laski|the-victorian-chaise-longue||
+7|The Home-Maker|Dorothy Canfield Fisher|the-home-maker||
+8|Good Evening, Mrs Craven: The Wartime Stories of Mollie Panter-Downes|Mollie Panter-Downes|good-evening-mrs-craven-the-wartime-stories-of-mollie-panter-downes||
+9|Few Eggs and No Oranges|Vere Hodgson|few-eggs-and-no-oranges|H|y
+10|Good Things in England|Florence White|good-things-in-england|C|
+11|Julian Grenfell|Nicholas Mosley|julian-grenfell|B|y
+12|It’s Hard to Be Hip Over Thirty|Judith Viorst|it-s-hard-to-be-hip-over-thirty||y
+13|Consequences|E M Delafield|consequences||
+14|Farewell Leicester Square|Betty Miller|farewell-leicester-square||
+15|Tell It to a Stranger|Elizabeth Berridge|tell-it-to-a-stranger||y
+16|Saplings|Noel Streatfeild|saplings||y
+17|Marjory Fleming|Oriel Malet|marjory-fleming||y
+18|Every Eye|Isobel English|every-eye||y
+19|They Knew Mr Knight|Dorothy Whipple|they-knew-mr-knight||
+20|A Woman’s Place: 1910–75|Ruth Adam|a-womans-place-1910-75|H|
+21|Miss Pettigrew Lives for a Day|Winifred Watson|miss-pettigrew-lives-for-a-day||y
+22|Consider the Years|Virginia Graham|consider-the-years||y
+23|Reuben Sachs|Amy Levy|reuben-sachs||
+24|Family Roundabout|Richmal Crompton|family-roundabout||
+25|The Montana Stories|Katherine Mansfield|the-montana-stories||
+26|Brook Evans|Susan Glaspell|brook-evans||
+27|The Children who Lived in a Barn|Eleanor Graham|the-children-who-lived-in-a-barn||
+28|Little Boy Lost|Marghanita Laski|little-boy-lost||y
+29|The Making of a Marchioness|Frances Hodgson Burnett|the-making-of-a-marchioness||y
+30|Kitchen Essays|Agnes Jekyll|kitchen-essays|C|
+31|A House in the Country|Jocelyn Playfair|a-house-in-the-country||y
+32|The Carlyles at Home|Thea Holme|the-carlyles-at-home|B|y
+33|The Far Cry|Emma Smith|the-far-cry||
+34|Minnie’s Room: The Peacetime Stories of Mollie Panter-Downes|Mollie Panter-Downes|minnies-room-the-peacetime-stories-of-mollie-panter-downes||
+35|Greenery Street|Denis Mackail|greenery-street||y
+36|Lettice Delmer|Susan Miles|lettice-delmer||
+37|The Runaway|Elizabeth Anna Hart|the-runaway||
+38|Cheerful Weather for the Wedding|Julia Strachey|cheerful-weather-for-the-wedding||y
+39|Manja|Anna Gmeyner|manja||
+40|The Priory|Dorothy Whipple|priory||
+41|Hostages to Fortune|Elizabeth Cambridge|hostages-to-fortune||
+42|The Blank Wall|Elisabeth Sanxay Holding|the-blank-wall||y
+43|The Wise Virgins|Leonard Woolf|the-wise-virgins||
+44|Tea with Mr Rochester|Frances Towers|tea-with-mr-rochester||
+45|Good Food on the Aga|Ambrose Heath|good-food-on-the-aga|C|
+46|Miss Ranskill Comes Home|Barbara Euphan Todd|miss-ranskill-comes-home||y
+47|The New House|Lettice Cooper|the-new-house||
+48|The Casino|Margaret Bonham|the-casino||
+49|Bricks and Mortar|Helen Ashton|bricks-and-mortar||
+50|The World that was Ours|Hilda Bernstein|the-world-that-was-ours|H|y
+51|Operation Heartbreak|Duff Cooper|operation-heartbreak||y
+52|The Village|Marghanita Laski|the-village||y
+53|Lady Rose and Mrs Memmary|Ruby Ferguson|lady-rose-and-mrs-memmary||
+54|They Can’t Ration These|Vicomte de Mauduit|they-can-t-ration-these|C|
+55|Flush|Virginia Woolf|flush||
+56|They Were Sisters|Dorothy Whipple|they-were-sisters||
+57|The Hopkins Manuscript|RC Sherriff|the-hopkins-manuscript||y
+58|Hetty Dorval|Ethel Wilson|hetty-dorval||
+59|There Were No Windows|Norah Hoult|there-were-no-windows||
+60|Doreen|Barbara Noble|doreen||
+61|A London Child of the 1870s|Molly Hughes|a-london-child-of-the-1870s|B|
+62|How To Run Your Home Without Help|Kay Smallshaw|how-to-run-your-home-without-help|G|
+63|Princes in the Land|Joanna Cannan|princes-in-the-land||
+64|The Woman Novelist and Other Stories|Diana Gardner|the-woman-novelist-and-other-stories||
+65|Alas, Poor Lady|Rachel Ferguson|alas-poor-lady||
+66|Gardener’s Nightcap|Muriel Stuart|gardener-s-nightcap|G|
+67|The Fortnight in September|RC Sherriff|the-fortnight-in-september||y
+68|The Expendable Man|Dorothy B Hughes|the-expendable-man||y
+69|Journal|Katherine Mansfield|journal|B|
+70|Plats du Jour|Patience Gray|plats-du-jour|C|
+71|The Shuttle|Frances Hodgson Burnett|the-shuttle||y
+72|House-Bound|Winifred Peck|house-bound||y
+73|The Young Pretenders|Edith Henrietta Fowler|the-young-pretenders||
+74|The Closed Door and Other Stories|Dorothy Whipple|the-closed-door-and-other-stories||
+75|On the Other Side: Letters to my Children from Germany 1940–46|Mathilde Wolff-Mönckeberg|on-the-other-side-letters-to-my-children-from-germany-1940-46|H|y
+76|The Crowded Street|Winifred Holtby|the-crowded-street||
+77|Daddy’s Gone A-Hunting|Penelope Mortimer|daddy-s-gone-a-hunting||
+78|A Very Great Profession|Nicola Beauman|a-very-great-profession|H|
+79|Round About a Pound a Week|Maud Pember Reeves|round-about-a-pound-a-week|H|
+80|The Country Housewife’s Book|Lucy H Yates|the-country-housewife-s-book|C|
+81|Miss Buncle’s Book|DE Stevenson|miss-buncle-s-book||y
+82|Amours de Voyage|Arthur Hugh Clough|amours-de-voyage||
+83|Making Conversation|Christine Longford|making-conversation||
+84|A New System of Domestic Cookery|Mrs Rundell|a-new-system-of-domestic-cookery|C|
+85|High Wages|Dorothy Whipple|high-wages||y
+86|To Bed With Grand Music|Marghanita Laski|to-bed-with-grand-music||y
+87|Dimanche and Other Stories|Irène Némirovsky|dimanche-and-other-stories||
+88|Still Missing|Beth Gutcheon|still-missing||y
+89|The Mystery of Mrs Blencarrow|Mrs Oliphant|the-mystery-of-mrs-blencarrow||
+90|The Winds of Heaven|Monica Dickens|the-winds-of-heaven||
+91|Miss Buncle Married|DE Stevenson|miss-buncle-married||y
+92|Midsummer Night in the Workhouse|Diana Athill|midsummer-night-in-the-workhouse||
+93|The Sack of Bath|Adam Fergusson|the-sack-of-bath|H|
+94|No Surrender|Constance Maud|no-surrender||y
+95|Greenbanks|Dorothy Whipple|greenbanks||y
+96|Dinners for Beginners|Rachel and Margaret Ryan|dinners-for-beginners|C|
+97|Harriet|Elizabeth Jenkins|harriet||
+98|A Writer’s Diary|Virginia Woolf|a-writers-diary|B|
+99|Patience|John Coates|patience||y
+100|The Persephone Book of Short Stories|Persephone Books|the-persephone-book-of-short-stories||
+101|Heat Lightning|Helen Hull|heat-lightning||
+102|The Exiles Return|Elisabeth de Waal|the-exiles-return||
+103|The Squire|Enid Bagnold|the-squire||
+104|The Two Mrs Abbotts|DE Stevenson|the-two-mrs-abbotts||
+105|Diary of a Provincial Lady|E M Delafield|diary-of-a-provincial-lady||y
+106|Into the Whirlwind|Eugenia Ginzburg|into-the-whirlwind|B|
+107|Wilfred and Eileen|Jonathan Smith|wilfred-and-eileen||
+108|The Happy Tree|Rosalind Murray|the-happy-tree||
+109|The Country Life Cookery Book|Ambrose Heath|the-country-life-cookery-book|C|
+110|Because of the Lockwoods|Dorothy Whipple|because-of-the-lockwoods||
+111|London War Notes|Mollie Panter-Downes|london-war-notes|H|y
+112|Vain Shadow|Jane Hervey|vain-shadow||y
+113|Greengates|RC Sherriff|greengates||y
+114|Gardeners’ Choice|Evelyn Dunbar and Charles Mahoney|gardeners-choice|G|
+115|Maman, What Are We Called Now?|Jacqueline Mesnil-Amar|maman-what-are-we-called-now|H|
+116|A Lady and Her Husband|Amber Reeves|a-lady-and-her-husband||
+117|The Godwits Fly|Robin Hyde|the-godwits-fly||
+118|Every Good Deed and Other Stories|Dorothy Whipple|every-good-deed-and-other-stories||
+119|Long Live Great Bardfield|Tirzah Garwood|long-live-great-bardfield|B|
+120|Madame Solario|Gladys Huntington|madame-solario||y
+121|Effi Briest|Theodor Fontane|effi-briest||
+122|Earth and High Heaven|Gwethalyn Graham|earth-and-high-heaven||
+123|Emmeline|Judith Rossner|emmeline||
+124|The Journey Home and Other Stories|Malachi Whitaker|journey-home-and-other-stories||
+125|Guard Your Daughters|Diana Tutton|guard-your-daughters||
+126|Despised and Rejected|Rose Allatini|despised-and-rejected||y
+127|Young Anne|Dorothy Whipple|young-anne||
+128|Tory Heaven|Marghanita Laski|tory-heaven||y
+129|The Call|Edith Ayrton Zangwill|the-call||y
+130|National Provincial|Lettice Cooper|national-provincial||
+131|Milton Place|Elisabeth de Waal|milton-place||
+132|The Second Persephone Book of Short Stories|Persephone Books|second-persephone-book-of-short-stories||
+133|Expiation|Elizabeth von Arnim|expiation||y
+134|A Room of One's Own|Virginia Woolf|a-room-of-ones-own|H|
+135|One Woman's Year|Stella Martin Currey|one-womans-year|B|
+136|The Oppermanns|Lion Feuchtwanger|the-oppermanns||
+137|English Climate: Wartime Stories|Sylvia Townsend Warner|english-climate||
+138|The New Magdalen|Wilkie Collins|the-new-magdalen||
+139|Random Commentary|Dorothy Whipple|random-commentary|B|
+140|The Rector's Daughter|F M Mayor|the-rectors-daughter||
+141|The Deepening Stream|Dorothy Canfield Fisher|the-deepening-stream||
+142|As It Was and World Without End|Helen Thomas|as-it-was|B|y
+143|A Well Full of Leaves|Elizabeth Myers|a-well-full-of-leaves||
+144|The Other Day|Dorothy Whipple|the-other-day|B|
+145|The Waters under the Earth|John Moore|the-waters-under-the-earth||
+146|Two Cheers for Democracy|E M Forster|two-cheers-for-democracy|H|
+147|One Afternoon|Siân James|one-afternoon||y
+148|Out of the Window|Madeline Linford|out-of-the-window||y
+149|Sofia Petrovna|Lydia Chukovskaya|sofia-petrovna||
+150|The Third Persephone Book of Short Stories|Persephone Books|the-third-persephone-book-of-short-stories||
+151|Mrs Miniver|Jan Struther|mrs-miniver||
+152|Crooked Cross|Sally Carson|crooked-cross||y
+153|Hop, Step and Jump|Winifred Watson|hop-step-and-jump||y
+154|The Prisoner|Sally Carson|the-prisoner||
+155|Her Son's Wife|Dorothy Canfield Fisher|her-sons-wife||`.split('\n').map(l => { const [n, t, a, u, g, y] = l.split('|'); return ['p' + n, { t, a, u, g, y }]; }));
+const numOf = p => +p.id.slice(1), blankPers = id => ({ id, t: '', a: '', u: '', want: '', d: '', s: '', m: '', n: '' });
+const keepPers = p => !!(p.want || p.d || p.s || p.m || !SEED.has(p.id));       // the rest needn't be stored
+function seedPers() { for (const [id, x] of SEED) if (!pers.has(id)) pers.set(id, prep({ ...blankPers(id), t: x.t, a: x.a, u: x.u })); }
+// The same book has the same writer and the same title, with or without its subtitle or a "The" in front.
+const persKeys = b => [b.st, sortTitle(b.mt)].flatMap(t => (b.sn.length ? b.sn : ['']).map(n => t + '|' + n));
+function persIndex() {
+  const own = new Map(), read = { d: new Set(), s: new Set() };
+  for (const b of books.values()) for (const k of persKeys(b)) if (!own.has(k)) own.set(k, b);
+  for (const r of reads.values()) for (const k of persKeys(r)) read[r.id[1]].add(k);
+  return { own, read };
+}
+const copyOf = (p, ix) => { for (const k of persKeys(p)) if (ix.own.has(k)) return ix.own.get(k); return null; };
+const gotBook = (p, ix) => p.m === '-' ? null : books.get(p.m) || (p.m || (SEED.get(p.id) || {}).y ? copyOf(p, ix) : null);
+function stateOf(p, ix) {
+  const got = gotBook(p, ix), copy = got || copyOf(p, ix);
+  const has = k => copy ? !!copy[k] : p[k] ? p[k] === 'Y' : persKeys(p).some(x => ix.read[k].has(x));
+  return { got, copy, d: has('d'), s: has('s') };
+}
+function persFor(t, a) {
+  const keys = persKeys(prep({ t, a }));
+  return [...pers.values()].find(p => persKeys(p).some(k => keys.includes(k)));
+}
+// Notes which of our books are the ones from the shelf photos, so changing a title later doesn't lose the link.
+function settlePers() {
+  if (!books.size) return;
+  const ix = persIndex(), all = [];
+  for (const p of pers.values()) if (!p.m && (SEED.get(p.id) || {}).y) { const b = copyOf(p, ix); if (b) all.push({ id: p.id, f: { m: b.id } }); }
+  if (all.length) changes(all);
+}
+function removeBook(b) {
+  const ix = persIndex(), all = [{ id: b.id, f: { x: 'Y' } }];
+  for (const p of pers.values()) if (gotBook(p, ix) === b) all.push({ id: p.id, f: { m: '-', d: b.d, s: b.s } });      // still read, even if it's gone
+  changes(all);
+}
+function addPers(p) {
+  const x = stateOf(p, persIndex());
+  addBooks([{ t: p.t, a: p.a, g: PGENRE[(SEED.get(p.id) || { g: '' }).g], i: '', d: x.d ? 'Y' : '', s: x.s ? 'Y' : '', p }]);
+}
+function visiblePers() {
+  const raw = $('q').value.trim(), terms = norm(raw).split(' ').filter(Boolean), g = $('fGot').value, r = $('fRead').value, sort = $('fSort').value, ix = persIndex();
+  return [...pers.values()].filter(p => {
+    const x = stateOf(p, ix);
+    if (g && !(g === 'got' ? x.got : g === 'want' ? p.want && !x.got : g === 'not' ? !x.got : !x.got && !p.want)) return false;
+    if (r) { const want = r[1] === '1'; if (r[0] === 'b' ? !(want ? x.d && x.s : !x.d && !x.s) : x[r[0]] !== want) return false; }
+    return (/^\d+$/.test(raw) && numOf(p) === +raw) || terms.every(t => p.find.includes(' ' + t) || (t.length > 3 && p.find.includes(t)));
+  }).sort((x, y) => (sort === 'a' ? cmp(x.sa, y.sa) : sort === 't' ? cmp(x.st, y.st) : 0) || numOf(x) - numOf(y));
+}
+const isNew = p => p.n && Date.now() - new Date(p.n + 'T12:00') < 60 * 864e5;
+const persHtml = ix => p => {
+  const x = stateOf(p, ix), mark = (act, on, word, off) => `<td class="who"><button class="mark ${on ? 'on' : ''}" data-act="${act}" aria-pressed="${!!on}" aria-label="${word}: ${esc(p.t)}" ${off ? 'disabled' : ''}>${word}</button></td>`;
+  const sub = [numOf(p) + '. ' + p.a, isNew(p) ? 'NEW' : '', !x.got && x.copy ? 'we have a copy' : ''].filter(Boolean).join(' · ');
+  return `<tr data-id="${p.id}" class="${x.got ? 'got' : p.want ? 'want' : ''}"><td><button class="title"><b>${esc(p.t)}</b><span class="sub">${esc(sub)}</span></button></td>` +
+    mark('got', x.got, 'Got') + mark('want', p.want && !x.got, 'Want', x.got) + tick({ id: p.id, t: p.t, d: x.d, s: x.s }, 'd', 'Dan') + tick({ id: p.id, t: p.t, d: x.d, s: x.s }, 's', 'Sarah') + '</tr>';
+};
+let persOpen = '';
+function openPers(id) {
+  const p = pers.get(id); if (!p) return;
+  persOpen = id;
+  const x = stateOf(p, persIndex()), btn = (act, text, cls = '') => `<button data-p="${act}" class="${cls}">${text}</button>`;
+  $('pH').textContent = 'Persephone no. ' + numOf(p);
+  $('pBody').innerHTML = `<p style="margin-top:0"><b>${esc(p.t)}</b><br>${esc(p.a)}</p>` +
+    (x.got ? box('no', 'Got it', 'It\'s in our books:', [x.got]) + `<div class="btns">${btn('remove', 'Remove it from our books', 'danger')}${btn('unlink', 'Keep it there, but it isn\'t the Persephone one')}</div>`
+    : x.copy ? box('maybe', 'We have a copy', 'Is this the Persephone one?', [x.copy]) + `<div class="btns">${btn('link', 'Yes, that\'s the Persephone', 'go')}${btn('add', 'No, but we\'ve got the Persephone too')}</div>`
+    : `<div class="btns" style="margin-top:0">${btn('add', 'Got it: add to our books', 'go')}${btn('want', p.want ? 'Take it off the want list' : 'Want it')}</div>`) +
+    `<p style="margin-top:18px"><a href="${PERS_SITE}products/${encodeURIComponent(p.u)}" target="_blank" rel="noopener">See it on the Persephone website</a></p>`;
+  if (!$('pDlg').open) $('pDlg').showModal();
+}
+function persAct(p, act) {
+  const x = stateOf(p, persIndex());
+  if (act === 'd' || act === 's') { if (x.copy) change(x.copy.id, { [act]: x[act] ? '' : 'Y' }); else change(p.id, { [act]: x[act] ? 'N' : 'Y' }); }
+  else if (act === 'want') change(p.id, { want: p.want ? '' : 'Y' });
+  else if (act === 'add') addPers(p);
+  else if (act === 'link') change(p.id, { m: x.copy.id, want: '' });
+  else if (act === 'unlink') change(p.id, { m: '-' });
+  else if (act === 'remove') { if (!confirm(`Remove "${x.got.t}" from our books?`)) return false; removeBook(x.got); }
+  render(true); return true;
+}
+// New books straight from Persephone's own page. Each one is a link holding "12. Title", then the author on the next line.
+async function latestPers() {
+  const r = await fetch(PERS_SITE + 'pages/book-list', { cache: 'no-store' }); if (!r.ok) throw new Error('their website replied ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/html'), out = new Map();
+  for (const a of doc.querySelectorAll('a[href*="/products/"]')) {
+    for (const x of a.querySelectorAll('style, script')) x.remove();
+    const lines = a.textContent.split('\n').map(s => s.trim()).filter(Boolean), i = lines.findIndex(l => /^\d+\.\s+\S/.test(l)); if (i < 0) continue;
+    const [, n, t] = lines[i].match(/^(\d+)\.\s+(.+)$/), u = a.getAttribute('href').split('/products/')[1].split(/[?#]/)[0];
+    if (!out.has('p' + +n)) out.set('p' + +n, { t, a: lines[i + 1] || '', u });
+  }
+  if (out.size < 50) throw new Error('their page has changed');
+  return out;
+}
+async function checkPers() {
+  const now = await latestPers(), added = [...now].filter(([id]) => !pers.has(id));
+  store(K.pday, today());
+  if (added.length) { changes(added.map(([id, f]) => ({ id, f: { ...f, n: today() } }))); render(true); }
+  return added.map(([id, f]) => id.slice(1) + '. ' + f.t);
+}
+let checking = false;
+async function dailyCheck() {       // once a day on each device; quiet unless there's something new
+  if (checking || load(K.pday, '') === today()) return;
+  checking = true;
+  try { const a = await checkPers(); if (a.length && tab === 'p') note('New from Persephone: ' + a.join('; ')); } catch (e) {} finally { checking = false; }
+}
+function persCsv() {
+  const ix = persIndex(), yes = v => v ? 'Y' : '';
+  const rows = [...pers.values()].sort((a, b) => numOf(a) - numOf(b)).map(p => { const x = stateOf(p, ix); return [String(numOf(p)), p.t, p.a, yes(x.got), yes(p.want && !x.got), yes(x.d), yes(x.s), PERS_SITE + 'products/' + p.u].map(csvCell).join(','); });
+  return '\ufeff' + ['Number,Title,Author,Got,Want,Dan read,Sarah read,Link', ...rows].join('\r\n');
+}
+// Reads a file saved here or by the old Persephone app (Got, Desire, Read). Only ever adds marks.
+function parsePers(text) {
+  const [head, ...rows] = parseCsv(text), at = h => head.findIndex(x => x.trim().toLowerCase() === h), N = at('number'), W = Math.max(at('want'), at('desire'));
+  if (N < 0 || at('got') < 0) throw new Error("that doesn't look like a Persephone file");
+  const yes = (r, i) => i >= 0 && /^y/i.test((r[i] || '').trim());
+  return { old: at('read') >= 0, rows: rows.map(r => ({ id: 'p' + parseInt(r[N], 10), got: yes(r, at('got')), w: yes(r, W), read: yes(r, at('read')), d: yes(r, at('dan read')), s: yes(r, at('sarah read')) })).filter(r => pers.has(r.id)) };
+}
+function importPers(rows, who) {
+  const added = [], count = { w: 0, d: 0, s: 0 }, inFile = new Set(rows.filter(r => r.got).map(r => r.id));
+  let ix = persIndex();
+  const fresh = [], links = [];
+  for (const r of rows) if (r.got) {
+    const p = pers.get(r.id), x = stateOf(p, ix); if (x.got) continue;
+    if (x.copy) links.push({ id: p.id, f: { m: x.copy.id, want: '' } });
+    else { fresh.push({ t: p.t, a: p.a, g: PGENRE[(SEED.get(p.id) || { g: '' }).g], i: '', d: x.d ? 'Y' : '', s: x.s ? 'Y' : '', p }); added.push(p.t); }
+  }
+  if (links.length) changes(links);
+  if (fresh.length) addBooks(fresh);
+  ix = persIndex(); const all = [];
+  for (const r of rows) {
+    const p = pers.get(r.id), x = stateOf(p, ix);
+    if (r.w && !x.got && !p.want) { all.push({ id: p.id, f: { want: 'Y' } }); count.w++; }
+    for (const k of ['d', 's']) if ((r[k] || (r.read && who === k)) && !x[k]) { all.push({ id: x.copy ? x.copy.id : p.id, f: { [k]: 'Y' } }); count[k]++; }
+  }
+  if (all.length) changes(all);
+  render(true);
+  const only = [...pers.values()].filter(p => gotBook(p, ix) && !inFile.has(p.id)).map(p => p.t);
+  $('pMsg').textContent = `Done. Added to our books: ${added.length ? added.join('; ') : 'none, they were all there'}. New wants: ${count.w}. New read ticks: Dan ${count.d}, Sarah ${count.s}.` +
+    (only.length ? ` We have these, but the file doesn't mark them as Got: ${only.join('; ')}.` : '');
+}
+
 async function restore(file) {
   const text = await readText(file);
   const fresh = fromCsv(text);
@@ -978,7 +1334,7 @@ async function restore(file) {
   try { books = new Map(fresh.map(b => [b.id, prep(b)])); await pushAll(); }
   catch (e) { books = before; throw e; }
   finally { syncing = false; }
-  pending = pending.filter(c => isRead(c.id)); store(K.pending, pending);
+  pending = pending.filter(c => isRead(c.id) || isPers(c.id)); store(K.pending, pending);
   for (const n of allFiles()) replace(n, '');
   saveAll(); render(); setSync('Shared · list restored'); setTimeout(sync, 4000);
   $('msg').textContent = `Done: ${books.size.toLocaleString()} books in the list.`;
@@ -987,7 +1343,11 @@ async function restore(file) {
 // ---- events ----
 $('rows').addEventListener('click', e => {
   const tr = e.target.closest('tr'), t = e.target.closest('.tick');
-  if (t) {
+  if (tab === 'p') {
+    const p = tr && pers.get(tr.dataset.id), m = e.target.closest('.mark'); if (!p) return;
+    if (t) persAct(p, t.dataset.k); else if (m && m.dataset.act === 'want') persAct(p, 'want');
+    else if (m && !stateOf(p, persIndex()).copy) persAct(p, 'add'); else if (m || e.target.closest('.title')) openPers(p.id);
+  } else if (t) {
     const b = books.get(tr.dataset.id), on = !b[t.dataset.k];
     t.classList.toggle('on', on); t.setAttribute('aria-pressed', on);
     change(b.id, { [t.dataset.k]: on ? 'Y' : '' }); summary();
@@ -995,7 +1355,29 @@ $('rows').addEventListener('click', e => {
   else if (e.target.closest('.title')) openBook(tr.dataset.id);
 });
 for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
-$('fHave').addEventListener('change', () => render());
+for (const id of ['fHave', 'fGot']) $(id).addEventListener('change', () => render());
+$('pBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'), o = e.target.closest('[data-open]');
+  if (b && persAct(pers.get(persOpen), b.dataset.p) || o) $('pDlg').close();
+  if (o) openBook(o.dataset.open);
+});
+$('newBtn').addEventListener('click', async () => {
+  note('Checking the Persephone website…');
+  try { const a = await checkPers(); note(a.length ? `${a.length} new: ` + a.join('; ') : `No new books. Persephone has ${pers.size}, and they're all here.`); }
+  catch (e) { note('Could not check just now: ' + e.message + '.'); }
+});
+$('pExportBtn').addEventListener('click', () => saveFile(persCsv(), `persephone-${today()}.csv`));
+$('pImportBtn').addEventListener('click', () => $('pImportFile').click());
+let persFile = null;
+$('pImportFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; $('pWho').hidden = true; if (!f) return;
+  try {
+    if (!getKey() || !books.size) throw new Error('this device has no book list yet');
+    persFile = parsePers(await readText(f));
+    if (persFile.old && persFile.rows.some(r => r.read)) { $('pMsg').textContent = ''; $('pWho').hidden = false; } else importPers(persFile.rows, '');
+  } catch (err) { $('pMsg').textContent = 'Could not load it: ' + err.message + '.'; }
+});
+$('pWho').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (b) { $('pWho').hidden = true; importPers(persFile.rows, b.dataset.who); } });
 $('grBtn').addEventListener('click', () => $('grFile').click());
 $('grFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1050,14 +1432,16 @@ $('bookForm').addEventListener('submit', e => {
 });
 $('delBtn').addEventListener('click', () => {
   const b = books.get(editing); if (!b || !confirm(`Remove "${b.t}" from our books?`)) return;
-  $('bookDlg').close(); change(editing, { x: 'Y' }); render(true);
+  $('bookDlg').close(); removeBook(b); render(true);
   for (const m of document.querySelectorAll('[data-open]')) if (m.dataset.open === b.id) m.remove();
 });
 for (const d of document.querySelectorAll('dialog')) {
   d.querySelector('[data-close]').addEventListener('click', () => d.close());
   d.addEventListener('close', () => { if (d.id === 'checkDlg') { stopCam(); turn++; } });
 }
-$('moreBtn').addEventListener('click', () => { $('msg').textContent = ''; $('qrBox').hidden = true; $('moreDlg').showModal(); });
+$('moreBtn').addEventListener('click', () => {
+  if (tab === 'p') { $('pMsg').textContent = ''; $('pWho').hidden = true; $('pMoreDlg').showModal(); return; }
+  $('msg').textContent = ''; $('qrBox').hidden = true; $('moreDlg').showModal(); });
 $('exportBtn').addEventListener('click', exportCsv);
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('addFileBtn').addEventListener('click', () => $('addFile').click());
@@ -1086,6 +1470,8 @@ $('copyBtn').addEventListener('click', async () => {
 // ---- start ----
 for (const row of load(K.reads, [])) { const r = {}; RKEYS.forEach((k, i) => { r[k] = row[i]; }); reads.set(r.id, prep(r)); }
 for (const row of load(K.books, [])) { const b = {}; KEYS.forEach((k, i) => { b[k] = row[i]; }); books.set(b.id, prep(b)); }
+for (const row of load(K.pers, [])) { const p = {}; PKEYS.forEach((k, i) => { p[k] = String(row[i] ?? ''); }); pers.set(p.id, prep(p)); }
+seedPers();
 shas = load(K.shas, {}); pending = load(K.pending, []);
 render();
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); else sync(); });
