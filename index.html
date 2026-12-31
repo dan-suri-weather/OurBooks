@@ -182,6 +182,9 @@
   <div class="dbody">
     <p style="margin-top:0">Saves the whole list, with ticks, as a file you can keep or open in Excel. The two read lists aren't in it, because Goodreads has them.</p>
     <div class="btns" style="margin-top:0"><button id="exportBtn" class="go">Back up to .csv</button></div>
+    <p>Adds the new books in a .csv file to the list. Any you already have are left out.</p>
+    <div class="btns" style="margin-top:0"><button id="addFileBtn">Add books from a file</button></div>
+    <input id="addFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
     <p>Replaces the whole list with the one in a .csv backup.</p>
     <div class="btns" style="margin-top:0"><button id="importBtn">Restore from .csv</button></div>
     <input id="importFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
@@ -488,6 +491,7 @@ async function sync() {
       try { await push(); saveAll(); break; }
       catch (e) {                                   // someone else changed the same file in between: fetch it and try again
         if ((e.status !== 409 && e.status !== 422) || go > 4) throw e;
+        replaced.clear();                           // so trust GitHub's list of versions again
         await new Promise(r => setTimeout(r, 400 * (go + 1) + Math.random() * 400));
       }
     }
@@ -931,12 +935,43 @@ function setTab(t) {
   render();
 }
 
+// Adds books to the list, ticked if they are already on a read list (perhaps from a borrowed copy).
+function addBooks(fresh) {
+  const all = [], pool = [], byId = new Map();
+  for (const b of fresh) {
+    const id = newId() + all.length, f = { t: b.t, a: b.a, g: b.g, i: b.i, c: b.c || '1', d: b.d || '', s: b.s || '', n: b.n || today() };
+    all.push({ id, f }); byId.set(id, f); pool.push(prep({ id, ...f }));
+  }
+  for (const r of reads.values()) if (r.m !== '-' && state(r) === 'n') {
+    const m = matchRead(r, pool); if (!m) continue;
+    all.push({ id: r.id, f: { m } }); if (byId.has(m)) byId.get(m)[r.id[1]] = 'Y';
+  }
+  changes(all);
+  return [...byId.values()];
+}
+async function addFromFile(file) {
+  const all = fromCsv(await readText(file)), fresh = [], have = [];
+  if (!getKey() || !books.size) throw new Error('this device has no book list yet');
+  const seen = new Set();
+  for (const b of all) {
+    const nt = norm(b.t), sn = surnames(b.a), key = nt + '|' + sn.join(' ');
+    const own = seen.has(key) || [...books.values()].some(x => (x.nt === nt && (!sn.length || !x.sn.length || sn.some(w => x.sn.includes(w)))) || b.i.split(' ').some(i => i && x.i.includes(i)));
+    seen.add(key); (own ? have : fresh).push(b);
+  }
+  const left = have.length ? ` ${have.length} you already have ${have.length > 1 ? 'were' : 'was'} left out: ${have.slice(0, 8).map(b => b.t).join('; ')}${have.length > 8 ? '…' : ''}.` : '';
+  if (!fresh.length) { $('msg').textContent = 'Nothing to add.' + left; return; }
+  if (!confirm(`Add ${fresh.length} new book${fresh.length > 1 ? 's' : ''} from ${file.name}?`)) return;
+  const added = addBooks(fresh), n = k => added.filter(f => f[k]).length;
+  render(true);
+  $('msg').textContent = `Added ${fresh.length}, so there are now ${books.size.toLocaleString()} books.` + left + (n('d') || n('s') ? ` Ticked as read from the read lists: Dan ${n('d')}, Sarah ${n('s')}.` : '');
+}
+
 async function restore(file) {
   const text = await readText(file);
   const fresh = fromCsv(text);
   if (!getKey()) throw new Error('enter the access key first');
   if (syncing) throw new Error('the list is being updated, so try again in a few seconds');
-  if (books.size && !confirm(`Replace all ${books.size.toLocaleString()} books, for both of you, with the ${fresh.length.toLocaleString()} in ${file.name}?`)) return;
+  if (books.size && !confirm((fresh.length < books.size * .8 ? `CAREFUL: this file is much shorter than your list. To add new books, press Cancel and use "Add books from a file".\n\n` : '') + `Replace all ${books.size.toLocaleString()} books, for both of you, with the ${fresh.length.toLocaleString()} in ${file.name}?`)) return;
   $('msg').textContent = `Loading ${fresh.length.toLocaleString()} books…`;
   const before = books;
   syncing = true;
@@ -1001,13 +1036,7 @@ $('addForm').addEventListener('submit', e => {
   if (raw && !i && !confirm('That ISBN doesn\'t look right. Add the book without it?')) return;
   const same = similar(t, $('aA').value).strong;
   if (same.length && !confirm(`You already have "${same[0].t}". Add this one as well?`)) return;
-  const id = newId(), f = { t, a: $('aA').value.trim(), g: $('aG').value, i, c: '1', n: today() };
-  const all = [{ id, f }], pool = [prep({ id, d: '', s: '', ...f })];
-  for (const r of reads.values()) if (!r.m) {          // already on a read list, perhaps as a borrowed copy
-    const m = matchRead(r, pool); if (!m) continue;
-    all.push({ id: r.id, f: { m } }); if (m === id) f[r.id[1]] = 'Y';
-  }
-  changes(all);
+  addBooks([{ t, a: $('aA').value.trim(), g: $('aG').value, i }]);
   render(true); $('addForm').hidden = true; $('isbnIn').value = '';
   $('result').innerHTML = box('no', 'Added', `${esc(t)} is now in your list.`);
 });
@@ -1031,6 +1060,11 @@ for (const d of document.querySelectorAll('dialog')) {
 $('moreBtn').addEventListener('click', () => { $('msg').textContent = ''; $('qrBox').hidden = true; $('moreDlg').showModal(); });
 $('exportBtn').addEventListener('click', exportCsv);
 $('importBtn').addEventListener('click', () => $('importFile').click());
+$('addFileBtn').addEventListener('click', () => $('addFile').click());
+$('addFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await addFromFile(f); } catch (err) { $('msg').textContent = 'Could not add them: ' + err.message + '.'; }
+});
 $('importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { await restore(f); } catch (err) { $('msg').textContent = 'Could not restore: ' + err.message + '.'; }
