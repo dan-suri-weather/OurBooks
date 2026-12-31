@@ -336,7 +336,7 @@ const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
 function visibleReads() {
   const raw = $('q').value.trim(), isbn = toIsbn(raw), terms = norm(raw).split(' ').filter(Boolean), have = $('fHave').value, sort = $('fSort').value;
   return listOf(tab).filter(r => (!have || state(r) === have) && (isbn ? r.i === isbn : terms.every(t => r.find.includes(' ' + t) || (t.length > 3 && r.find.includes(t)))))
-    .sort((x, y) => sort === 'n' ? cmp(y.y || y.p, x.y || x.p) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
+    .sort((x, y) => sort === 'n' || sort === 'r' ? (sort === 'r' && y.r - x.r) || cmp(y.y || y.p, x.y || x.p) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
 }
 function visible() {
   if (tab) return visibleReads();
@@ -925,6 +925,8 @@ function setTab(t) {
   for (const id of ['checkBar', 'fGenre', 'fRead', 'moreBtn']) $(id).hidden = !!t;
   for (const id of ['fHave', 'grBtn']) $(id).hidden = !t;
   $('fSort').options[2].text = t ? 'Sort: latest read' : 'Sort: newest added';
+  $('fSort').options.length = 3;
+  if (t) $('fSort').add(new Option('Sort: rating', 'r'));
   $('fSort').value = t ? 'n' : 't'; $('fHave').value = ''; $('q').value = '';
   render();
 }
