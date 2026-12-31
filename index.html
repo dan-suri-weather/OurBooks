@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Our Books</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Books">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f5c57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --ink: #2b2b2b; --muted: #666; --line: #dcdcdc; --paper: #fff; --brand: #1f5c57;
+    --dan: #2f7fd8; --sarah: #d9488a;
+    --yes: #b3261e; --maybe: #9a5b00; --no: #2c7a3f;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); background: var(--paper);
+    display: flex; flex-direction: column; -webkit-text-size-adjust: 100%;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  header { background: var(--brand); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 12px 8px; }
+  h1 { margin: 0 0 8px; font-size: 1.3rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar + .bar { margin-top: 8px; }
+  .bar input, .bar select, .bar button { font-size: 16px; padding: 9px 10px; border-radius: 8px; border: 0; background: #fff; color: var(--ink); min-width: 0; }
+  .bar input { flex: 1 1 200px; }
+  .bar select { flex: 1 1 130px; }
+  .bar button.main { background: #ffd166; font-weight: 700; flex: 1 1 100%; padding: 12px; }
+  header .small { font-size: 13px; margin-top: 6px; min-height: 1.1em; }
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th { position: sticky; top: 0; z-index: 1; background: #ececec; font-size: 13px; text-align: left; padding: 8px 10px; }
+  th.who, td.who { width: 62px; text-align: center; padding-left: 4px; padding-right: 4px; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; line-height: 1.3; }
+  .title { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 3px 0; cursor: pointer; }
+  .title b { font-weight: 600; }
+  .sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tick { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid #bdbdbd; background: #fafafa; color: transparent; font-size: 19px; padding: 0; }
+  .tick.on { color: #fff; }
+  .tick.on[data-k=d] { background: var(--dan); border-color: var(--dan); }
+  .tick.on[data-k=s] { background: var(--sarah); border-color: var(--sarah); }
+  #empty { padding: 28px 20px; text-align: center; color: var(--muted); }
+  footer { font-size: 12px; color: var(--muted); text-align: center; padding: 5px 12px calc(env(safe-area-inset-bottom) + 5px); border-top: 1px solid var(--line); background: #f7f7f7; }
+
+  dialog { border: 0; padding: 0; width: min(560px, 100vw); max-width: 100vw; max-height: 100dvh; border-radius: 14px; color: var(--ink); }
+  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  @media (max-width: 600px) { dialog { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; } }
+  .dhead { display: flex; align-items: center; justify-content: space-between; background: var(--brand); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; position: sticky; top: 0; z-index: 2; }
+  .dhead h2 { margin: 0; font-size: 1.1rem; }
+  .dhead button { background: #fff; color: var(--ink); border: 0; border-radius: 8px; padding: 9px 14px; }
+  .dbody { padding: 14px 14px calc(env(safe-area-inset-bottom) + 20px); }
+  .dbody label { display: block; font-size: 14px; margin: 12px 0 4px; }
+  .dbody input:not([type=file]), .dbody select { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #8a8a8a; border-radius: 8px; background: #fff; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .btns button { flex: 1 1 140px; padding: 12px; border-radius: 8px; border: 1px solid #8a8a8a; background: #f4f4f4; font-size: 16px; }
+  .btns button.go { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .btns button.danger { color: var(--yes); }
+  .two { display: flex; gap: 10px; } .two > * { flex: 1; }
+  .result { margin-top: 14px; padding: 12px 14px; border-radius: 10px; color: #fff; }
+  .result h3 { margin: 0 0 4px; font-size: 1.15rem; } .result p { margin: 4px 0 0; }
+  .result.yes { background: var(--yes); } .result.maybe { background: var(--maybe); } .result.no { background: var(--no); } .result.wait { background: #5a6472; }
+  .match { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px; border-radius: 8px; border: 0; background: rgba(255, 255, 255, .94); color: var(--ink); }
+  .cam { position: relative; margin-top: 12px; background: #000; border-radius: 10px; overflow: hidden; }
+  .cam video { width: 100%; max-height: 50dvh; object-fit: cover; display: block; }
+  .cam::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 2px solid rgba(255, 80, 80, .9); }
+  .hint { font-size: 14px; color: var(--muted); }
+  :focus-visible { outline: 3px solid #ffb000; outline-offset: 1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Our Books</h1>
+  <div class="bar"><button id="checkBtn" class="main">Do we have it? Scan or add a book</button></div>
+  <div class="bar"><input id="q" type="search" placeholder="Search title, author or ISBN" aria-label="Search" autocomplete="off" autocorrect="off"></div>
+  <div class="bar">
+    <select id="fGenre" aria-label="Genre"></select>
+    <select id="fRead" aria-label="Read by">
+      <option value="">Read or not</option>
+      <option value="d1">Dan has read</option><option value="d0">Dan hasn't read</option>
+      <option value="s1">Sarah has read</option><option value="s0">Sarah hasn't read</option>
+      <option value="b1">Both have read</option><option value="b0">Neither has read</option>
+    </select>
+    <select id="fSort" aria-label="Sort by">
+      <option value="t">Sort: title</option><option value="a">Sort: author</option><option value="n">Sort: newest added</option>
+    </select>
+    <button id="moreBtn">Backup…</button>
+  </div>
+  <div class="small"><span id="summary"></span><br><span id="sync" role="status"></span></div>
+</header>
+<main id="main">
+  <table>
+    <thead><tr><th>Book</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" hidden></div>
+</main>
+<footer>V.1. Concept by dan-suri-weather, coded by Claude Code. New books looked up on Open Library.</footer>
+
+<dialog id="checkDlg" aria-labelledby="checkH">
+  <div class="dhead"><h2 id="checkH">Do we have it?</h2><button data-close>Close</button></div>
+  <div class="dbody">
+    <div class="btns" style="margin-top:0">
+      <button id="scanBtn" class="go">Scan the barcode</button>
+      <button id="photoBtn">Use a photo of it</button>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="cam" id="cam" hidden><video id="video" playsinline muted></video></div>
+    <p class="hint" id="camHint" hidden></p>
+    <form id="checkForm">
+      <label for="isbnIn">Or type the ISBN, or part of the title</label>
+      <input id="isbnIn" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <div class="btns"><button class="go">Check</button></div>
+    </form>
+    <div id="result" aria-live="polite"></div>
+    <form id="addForm" hidden>
+      <label for="aT">Title</label><input id="aT" autocomplete="off">
+      <div id="aSimilar"></div>
+      <label for="aA">Author</label><input id="aA" autocomplete="off">
+      <label for="aG">Genre</label><select id="aG"></select>
+      <label for="aI">ISBN (if it has one)</label><input id="aI" autocomplete="off" inputmode="text">
+      <div class="btns"><button class="go">Add to our books</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="bookDlg" aria-labelledby="bookH">
+  <div class="dhead"><h2 id="bookH">Book</h2><button data-close>Close</button></div>
+  <form class="dbody" id="bookForm">
+    <label for="bT" style="margin-top:0">Title</label><input id="bT" autocomplete="off">
+    <label for="bA">Author</label><input id="bA" autocomplete="off">
+    <div class="two">
+      <div><label for="bG">Genre</label><select id="bG"></select></div>
+      <div><label for="bC">Copies</label><input id="bC" type="number" min="1" max="99" inputmode="numeric"></div>
+    </div>
+    <p class="hint" id="bI"></p>
+    <div class="btns"><button class="go">Save</button><button type="button" class="danger" id="delBtn">Remove from our books</button></div>
+  </form>
+</dialog>
+
+<dialog id="moreDlg" aria-labelledby="moreH">
+  <div class="dhead"><h2 id="moreH">Backup and sharing</h2><button data-close>Close</button></div>
+  <div class="dbody">
+    <p style="margin-top:0">Saves the whole list, with ticks, as a file you can keep or open in Excel.</p>
+    <div class="btns" style="margin-top:0"><button id="exportBtn" class="go">Back up to .csv</button></div>
+    <p>Replaces the whole list with the one in a .csv backup.</p>
+    <div class="btns" style="margin-top:0"><button id="importBtn">Restore from .csv</button></div>
+    <input id="importFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
+    <p>The access key links this device to the shared list. Anyone who has it can see and change the list.</p>
+    <div class="btns" style="margin-top:0"><button id="keyBtn">Enter the access key</button><button id="qrBtn">Link another phone</button></div>
+    <div id="qrBox" hidden>
+      <p>Point the other phone's camera at this square and open the link it shows. Only show it to your own phones.</p>
+      <canvas id="qr" style="width:min(300px,100%);image-rendering:pixelated;display:block;margin:auto"></canvas>
+      <p class="hint">iPhone: add the app to the Home Screen first. Then tap "Copy the key" in Safari, and paste it into the app opened from the Home Screen.</p>
+      <div class="btns"><button id="copyBtn">Copy the key</button></div>
+    </div>
+    <p id="msg" role="status"></p>
+  </div>
+</dialog>
+
+<script>
+// Shared list: a private GitHub repository. Its files can only be read or changed with the access key (see SETUP.txt).
+const REPO = 'dan-suri-weather/OurBooksList', API = 'https://api.github.com/repos/' + REPO;
+const FILES = 16;           // the list is split over this many small files, so a tick only sends a small one
+const GENRES = ['Art & Photography', 'Biography', 'Boxing', "Children's & Young Adult", 'Comics, TV & Humour', 'Cookery & Drink',
+  'Crime & Thrillers', 'Earth & Oceans', 'Falklands', 'Fiction & Classics', 'Football', 'History & Politics', 'Hobbies, Crafts & Lego',
+  'Language & Reference', 'Maps & Walking', 'Penguin', 'Polar', 'Sci-Fi & Fantasy', 'Science & Maths', 'Space', 'Sport', 'Trains', 'Travel', 'Weather'];
+const KEYS = ['id', 't', 'a', 'g', 'd', 's', 'c', 'i', 'n'];
+const K = { books: 'ob.books', shas: 'ob.shas', pending: 'ob.pending', key: 'ob.key' };
+const PAGE = 120;
+
+let books = new Map();      // id -> {id, t title, a author, g genre, d Dan read, s Sarah read, c copies, i isbns, n added}
+let shas = {}, pending = [];  // pending: changes not yet on the shared list, [{id, f: {field: value}}]
+let list = [], shown = 0;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+function store(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) { setSync('Could not save on this device: ' + e.message); return false; }
+}
+const saveBooks = () => store(K.books, [...books.values()].map(b => KEYS.map(k => b[k])));
+
+// ---- words and matching ----
+const norm = s => String(s || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/['‘’]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const mainTitle = s => norm(String(s).split(/[:(]| - |; /)[0]) || norm(s);
+const LITTLE = new Set('the a an of and in on to for de het een van en le la les il der die das et with from at by'.split(' '));
+const words = s => norm(s).split(' ').filter(w => w && !LITTLE.has(w));
+const sortTitle = s => norm(s).replace(/^(the|a|an|de|het|een|le|la|les)\s+(?=\S)/, '');
+function surnames(a) {
+  return String(a || '').replace(/\(.*?\)/g, '').split(/&|,| and | with /).map(p => norm(p).split(' ').pop()).filter(w => w.length > 1 && w !== 'others');
+}
+function prep(b) {
+  b.st = sortTitle(b.t); b.nt = norm(b.t); b.mt = mainTitle(b.t); b.w = new Set(words(b.t));
+  b.sn = surnames(b.a); b.sa = (b.sn[0] || '\uffff') + ' ' + b.st;
+  b.find = ' ' + norm(b.t + ' ' + b.a + ' ' + b.g);
+  return b;
+}
+// Same series but a different book: both have a subtitle with nothing much in common, or the volume numbers differ.
+const subWords = t => words(String(t).slice(String(t).split(/[:(]| - |; /)[0].length)).filter(w => !/edition|revised|volume|book/.test(w));
+const numbers = t => (norm(t).match(/\b\d{1,3}\b/g) || []).join(' ');
+function differs(t1, t2) {
+  const a = subWords(t1), b = subWords(t2);
+  if (a.length && b.length && a.filter(w => b.includes(w)).length < Math.min(a.length, b.length) / 2) return true;
+  return numbers(t1) !== numbers(t2) && !(a.length !== b.length && (!a.length || !b.length));
+}
+// Books that look like this title. strong: same main title and author (or no author to compare); weak: only similar.
+function similar(title, author) {
+  const nt = norm(title), mt = mainTitle(title), w = words(title), sn = surnames(author), strong = [], weak = [];
+  if (!mt) return { strong, weak };
+  const wm = words(mt);
+  for (const b of books.values()) {
+    const same = b.mt === mt || b.nt === nt;
+    const starts = !same && wm.length > 1 && (b.nt + ' ').startsWith(mt + ' ') || !same && b.mt.split(' ').length > 2 && (nt + ' ').startsWith(b.mt + ' ');
+    const both = w.filter(x => b.w.has(x)).length;
+    const overlap = both / Math.max(1, new Set([...w, ...b.w]).size);
+    const known = sn.length && b.sn.length, writer = known && sn.some(x => b.sn.includes(x));
+    if (!same && !starts && both < 2) continue;
+    const other = b.nt !== nt && differs(b.t, title);
+    if (other) { if (writer && (same || starts || both >= 2 && overlap >= .5)) weak.push(b); }
+    else if ((same || starts) && (writer || !known)) strong.push(b);
+    else if (writer && both >= 2 && overlap >= .5) strong.push(b);
+    else if (same || (both >= 2 && overlap >= .6)) weak.push(b);
+  }
+  strong.sort((x, y) => (y.nt === nt) - (x.nt === nt));      // the same title comes first
+  return { strong: strong.slice(0, 6), weak: weak.slice(0, 6) };
+}
+
+// True if two words differ by one letter added, missing, changed or swapped.
+function nearly(a, b) {
+  if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+// ---- ISBN ----
+const check13 = s => (10 - [...s.slice(0, 12)].reduce((t, c, i) => t + c * (i % 2 ? 3 : 1), 0) % 10) % 10;
+// Returns the 13-digit form of a valid ISBN-10 or ISBN-13, or ''.
+function toIsbn(s) {
+  s = String(s).toUpperCase().replace(/[^0-9X]/g, '');
+  if (/^97[89]\d{10}$/.test(s)) return check13(s) === +s[12] ? s : '';
+  if (!/^\d{9}[\dX]$/.test(s)) return '';
+  const sum = [...s].reduce((t, c, i) => t + (c === 'X' ? 10 : +c) * (10 - i), 0);
+  return sum % 11 ? '' : '978' + s.slice(0, 9) + check13('978' + s.slice(0, 9));
+}
+const byIsbn = isbn => [...books.values()].filter(b => b.i.includes(isbn));
+
+// ---- list ----
+function visible() {
+  const raw = $('q').value.trim(), isbn = toIsbn(raw), terms = norm(raw).split(' ').filter(Boolean);
+  const g = $('fGenre').value, r = $('fRead').value, sort = $('fSort').value;
+  const out = [...books.values()].filter(b => {
+    if (g && b.g !== g) return false;
+    if (r) {
+      const want = r[1] === '1';
+      if (r[0] === 'b' ? !(want ? b.d && b.s : !b.d && !b.s) : !!b[r[0]] !== want) return false;
+    }
+    return isbn ? b.i.includes(isbn) : terms.every(t => b.find.includes(' ' + t) || (t.length > 3 && b.find.includes(t)));
+  });
+  const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
+  return out.sort((x, y) => sort === 'n' ? cmp(y.n, x.n) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
+}
+const about = b => [b.a, b.g, +b.c > 1 ? b.c + ' copies' : ''].filter(Boolean).join(' · ');
+const tick = (b, k, who) => `<td class="who"><button class="tick ${b[k] ? 'on' : ''}" data-k="${k}" aria-pressed="${!!b[k]}" aria-label="${who} has read ${esc(b.t)}">✓</button></td>`;
+const rowHtml = b => `<tr data-id="${esc(b.id)}"><td><button class="title"><b>${esc(b.t)}</b><span class="sub">${esc(about(b))}</span></button></td>${tick(b, 'd', 'Dan')}${tick(b, 's', 'Sarah')}</tr>`;
+
+function render(keepPlace) {
+  const top = $('main').scrollTop, had = shown;
+  list = visible(); shown = 0; $('rows').innerHTML = '';
+  more(keepPlace ? Math.max(had, PAGE) : PAGE);
+  $('main').scrollTop = keepPlace ? top : 0;
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = books.size ? 'No books match.' : !getKey()
+    ? 'Tap Backup… and enter the access key to see the books.' : 'No books yet. Tap Backup… to load a list from a .csv file.';
+  fillGenreFilter(); summary();
+}
+function more(n = PAGE) {
+  if (shown >= list.length) return;
+  $('rows').insertAdjacentHTML('beforeend', list.slice(shown, shown + n).map(rowHtml).join(''));
+  shown = Math.min(shown + n, list.length);
+}
+function summary() {
+  let d = 0, s = 0;
+  for (const b of books.values()) { if (b.d) d++; if (b.s) s++; }
+  $('summary').textContent = `${books.size.toLocaleString()} books · Dan has read ${d.toLocaleString()} · Sarah has read ${s.toLocaleString()}` +
+    (list.length !== books.size ? ` · showing ${list.length.toLocaleString()}` : '');
+}
+function genres() { return [...new Set([...GENRES, ...[...books.values()].map(b => b.g).filter(Boolean)])].sort((a, b) => a.localeCompare(b)); }
+function fillGenreFilter() {
+  const n = new Map(), now = $('fGenre').value;
+  for (const b of books.values()) n.set(b.g, (n.get(b.g) || 0) + 1);
+  $('fGenre').innerHTML = '<option value="">All genres</option>' + genres().filter(g => n.has(g)).map(g => `<option value="${esc(g)}">${esc(g)} (${n.get(g)})</option>`).join('');
+  $('fGenre').value = now;
+  if ($('fGenre').selectedIndex < 0) $('fGenre').value = '';
+}
+const genreOptions = sel => '<option value="">Choose…</option>' + genres().map(g => `<option ${g === sel ? 'selected' : ''}>${esc(g)}</option>`).join('');
+
+// ---- changes ----
+function apply(id, f) {
+  if (f.x) { books.delete(id); return; }
+  const b = books.get(id) || (f.t && 'n' in f ? { id, t: '', a: '', g: '', d: '', s: '', c: '1', i: '', n: '' } : null);
+  if (!b) return;
+  Object.assign(b, f); books.set(id, prep(b));
+}
+function change(id, f) {
+  apply(id, f); saveBooks();
+  pending.push({ id, f }); store(K.pending, pending);
+  sync();
+}
+const newId = () => 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+// ---- shared list (private GitHub repository) ----
+const getKey = () => { try { return localStorage.getItem(K.key) || ''; } catch (e) { return ''; } };
+const setSync = t => { $('sync').textContent = t; };
+async function api(path, method = 'GET', body, raw) {
+  const r = await fetch(API + path, { method, cache: 'no-store', body: body && JSON.stringify(body),
+    headers: { Authorization: 'Bearer ' + getKey(), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } });
+  if (!r.ok) throw Object.assign(new Error('GitHub replied ' + r.status), { status: r.status });
+  return raw ? r.text() : r.json();
+}
+function fileOf(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'books-' + String(h % FILES).padStart(2, '0') + '.json'; }
+const allFiles = () => Array.from({ length: FILES }, (_, i) => 'books-' + String(i).padStart(2, '0') + '.json');
+// One book per line, so GitHub's history shows what changed.
+function fileText(name) {
+  const rows = [...books.values()].filter(b => fileOf(b.id) === name).sort((x, y) => x.id < y.id ? -1 : 1);
+  return '[\n' + rows.map(b => JSON.stringify(KEYS.map(k => b[k]))).join(',\n') + '\n]\n';
+}
+const base64 = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
+const replaced = new Map();    // versions this device has just replaced: GitHub can go on listing them for a few seconds
+function replace(name, sha) {
+  if (shas[name]) replaced.set(shas[name], Date.now());
+  replaced.delete(sha);        // ticking and unticking brings back an earlier version, which is then the right one
+  if (sha) shas[name] = sha; else delete shas[name];
+}
+
+async function listFiles() {
+  try { return (await api('/contents/list')).filter(f => /^books-\d+\.json$/.test(f.name)); }
+  catch (e) { if (e.status !== 404) throw e; }
+  await api('');               // tells an empty repository from a key that can't open it
+  return [];
+}
+// Fetches the files that changed since last time. Returns true if any did, null if there is no shared list yet.
+async function pull() {
+  const files = await listFiles();
+  if (!files.length) return null;
+  const fresh = files.filter(f => f.sha !== shas[f.name] && !(Date.now() - replaced.get(f.sha) < 30000));
+  const texts = await Promise.all(fresh.map(f => api('/git/blobs/' + f.sha, 'GET', null, true)));
+  const rows = texts.map(t => JSON.parse(t));      // all must be readable before anything here is touched
+  fresh.forEach((f, i) => {
+    for (const b of [...books.values()]) if (fileOf(b.id) === f.name) books.delete(b.id);
+    for (const row of rows[i]) { const b = {}; KEYS.forEach((k, j) => { b[k] = String(row[j] ?? ''); }); books.set(b.id, prep(b)); }
+    shas[f.name] = f.sha;
+  });
+  for (const c of pending) apply(c.id, c.f);       // keep changes made here that haven't been sent yet
+  return fresh.length > 0;
+}
+async function push() {
+  for (const name of new Set(pending.map(c => fileOf(c.id)))) {
+    const sent = pending.filter(c => fileOf(c.id) === name), text = fileText(name);
+    const n = sent.length, res = await api('/contents/list/' + name, 'PUT', { message: `${n} change${n > 1 ? 's' : ''}`, content: base64(text), sha: shas[name] });
+    replace(name, res.content.sha);
+    pending = pending.filter(c => !sent.includes(c)); store(K.pending, pending);
+  }
+}
+function saveAll() { if (saveBooks()) store(K.shas, shas); else store(K.shas, {}); }
+let syncing = false, again = false;
+async function sync() {
+  if (!getKey()) { setSync('Not shared yet: tap Backup… to enter the access key.'); return; }
+  if (syncing) { again = true; return; }
+  syncing = true;
+  try {
+    for (let go = 0; ; go++) {
+      const got = await pull();
+      if (got === null) { setSync('The shared list is empty. Tap Backup… and Restore from .csv to fill it.'); return; }
+      if (got) { saveAll(); render(true); }
+      if (!pending.length) break;
+      try { await push(); saveAll(); break; }
+      catch (e) {                                   // someone else changed the same file in between: fetch it and try again
+        if ((e.status !== 409 && e.status !== 422) || go > 4) throw e;
+        await new Promise(r => setTimeout(r, 400 * (go + 1) + Math.random() * 400));
+      }
+    }
+    setSync('Shared · up to date at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  } catch (e) {
+    const n = pending.length, wait = n ? ` · ${n} change${n > 1 ? 's' : ''} waiting to be sent` : '';
+    setSync((e.status === 401 ? 'The access key is wrong or has run out: tap Backup… to enter it again'
+      : e.status === 404 ? "This access key can't open the shared list"
+      : e.status === 403 && n ? "This access key can't change the list, or GitHub is busy"
+      : "Can't reach the shared list just now. The list still works") + wait + '.');
+  } finally {
+    syncing = false;
+    if (again) { again = false; sync(); }
+  }
+}
+// Swaps the whole shared list for the books now on this device, as one change that either all happens or doesn't.
+async function pushAll() {
+  let branch = (await api('')).default_branch || 'main', head;
+  try { head = (await api('/git/ref/heads/' + branch)).object.sha; }
+  catch (e) {
+    if (e.status !== 409 && e.status !== 404) throw e;          // a brand new repository has no files at all
+    head = (await api('/contents/README.md', 'PUT', { message: 'Start', content: base64('Our Books: the shared list. The app looks after the files here.\n') })).commit.sha;
+  }
+  const base = (await api('/git/commits/' + head)).tree.sha;
+  const tree = await api('/git/trees', 'POST', { base_tree: base, tree: allFiles().map(n => ({ path: 'list/' + n, mode: '100644', type: 'blob', content: fileText(n) })) });
+  const commit = await api('/git/commits', 'POST', { message: `Restore ${books.size} books`, tree: tree.sha, parents: [head] });
+  await api('/git/refs/heads/' + branch, 'PATCH', { sha: commit.sha });
+}
+
+// ---- QR code, for passing the key to another phone ----
+// Makes one fixed size (version 7, low error correction), which holds up to 154 characters. Returns rows of true/false.
+function qrCode(text) {
+  const n = 45, bytes = [...new TextEncoder().encode(text)], bits = [];
+  if (bytes.length > 154) throw new Error('too long');
+  const put = (v, len) => { for (let i = len - 1; i >= 0; i--) bits.push(v >> i & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8)); put(0, 4);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (let p = 0; data.length < 156; p++) data.push(p % 2 ? 17 : 236);
+  const exp = [], log = []; for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x > 255) x ^= 285; }
+  const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+  let gen = [1]; for (let i = 0; i < 20; i++) { const g = [...gen, 0]; gen.forEach((c, j) => { g[j + 1] ^= mul(c, exp[i]); }); gen = g; }
+  const parts = [data.slice(0, 78), data.slice(78)], check = parts.map(d => {
+    const r = [...d, ...Array(20).fill(0)];
+    for (let i = 0; i < 78; i++) { const c = r[i]; if (c) gen.forEach((g, j) => { r[i + j] ^= mul(g, c); }); }
+    return r.slice(78);
+  });
+  const all = []; for (const p of [parts, check]) for (let i = 0; i < p[0].length; i++) all.push(p[0][i], p[1][i]);
+  const m = Array.from({ length: n }, () => Array(n).fill(null)), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < n && y < n) m[y][x] = !!v; };
+  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [41, 3], [3, 41]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); set(cx + x, cy + y, d !== 2 && d !== 4); }
+  for (const [cx, cy] of [[6, 22], [22, 6], [22, 22], [22, 38], [38, 22], [38, 38]]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(cx + x, cy + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+  const f = 0x77C4, bit = (v, i) => v >> i & 1;
+  for (let i = 0; i < 6; i++) set(8, i, bit(f, i));
+  set(8, 7, bit(f, 6)); set(8, 8, bit(f, 7)); set(7, 8, bit(f, 8));
+  for (let i = 9; i < 15; i++) set(14 - i, 8, bit(f, i));
+  for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(f, i));
+  for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(f, i));
+  set(8, n - 8, 1);
+  for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, b = Math.floor(i / 3), v = bit(0x07C94, i); set(a, b, v); set(b, a, v); }
+  let k = 0;
+  for (let right = n - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < n; v++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = (right + 1) & 2 ? v : n - 1 - v;
+      if (m[y][x] === null) { m[y][x] = !!(k < all.length * 8 && all[k >> 3] >> (7 - (k & 7)) & 1) !== ((x + y) % 2 === 0); k++; }
+    }
+  }
+  return m;
+}
+function showQr() {
+  if (!getKey()) { $('msg').textContent = 'Enter the access key on this device first.'; return; }
+  const m = qrCode(location.href.split('#')[0] + '#k=' + getKey()), c = $('qr'), x = c.getContext('2d'), z = 8, edge = 4;
+  c.width = c.height = (m.length + edge * 2) * z; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  m.forEach((row, r) => row.forEach((v, q) => { if (v) x.fillRect((q + edge) * z, (r + edge) * z, z, z); }));
+  $('qrBox').hidden = !$('qrBox').hidden;
+}
+
+// ---- looking up a new book ----
+async function getJson(url) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const GUESS = [['Boxing', /boxing|boxers?\b/], ['Penguin', /penguins/], ['Polar', /antarctic|arctic|polar (region|expl)/], ['Weather', /weather|meteorolog|climat|hurricane|tornado/],
+  ['Falklands', /falkland/], ['Cookery & Drink', /cook|recipe|baking|whisk|food/], ['Football', /soccer|football|voetbal/], ['Trains', /railway|railroad|trains/],
+  ['Space', /astronaut|space flight|outer space|cosmonaut|astronomy/], ["Children's & Young Adult", /juvenile|children|young adult/],
+  ['Crime & Thrillers', /detective|mystery|murder|thriller|crime/], ['Sci-Fi & Fantasy', /science fiction|fantasy/], ['Earth & Oceans', /volcano|earthquake|ocean|geolog|tsunami/],
+  ['Comics, TV & Humour', /comic books|comics|graphic novels|wit and humou?r/], ['Biography', /biography\b(?!.*fiction)|memoir|diaries/], ['Fiction & Classics', /fiction|novel/], ['Travel', /travel|guidebook/], ['History & Politics', /history|politic/],
+  ['Sport', /sport|cycling|athlet|darts/], ['Hobbies, Crafts & Lego', /lego|craft|garden|puzzle|sewing/], ['Language & Reference', /dictionar|grammar|language/],
+  ['Science & Maths', /science|physics|mathemat|chemis|biolog/], ['Art & Photography', /\bart\b|photograph|painting/]];
+const guessGenre = s => (GUESS.find(([, re]) => re.test(s.toLowerCase())) || [''])[0];
+// Returns {t, a, g}, null if Open Library doesn't know it, or throws if it couldn't be reached.
+async function lookup(isbn) {
+  let reached = 0;
+  try {
+    const d = (await getJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`))['ISBN:' + isbn];
+    reached++;
+    if (d && d.title) return { t: d.title + (d.subtitle ? ': ' + d.subtitle : ''), a: (d.authors || []).map(x => x.name).join(' & '),
+      g: guessGenre([d.title, d.subtitle, ...(d.subjects || []).map(x => x.name)].join(' ')) };
+  } catch (e) {}
+  if (!reached) throw new Error('offline');
+  return null;
+}
+
+// ---- "Do we have it?" ----
+const matchHtml = b => `<button type="button" class="match" data-open="${esc(b.id)}"><b>${esc(b.t)}</b><span class="sub">${esc(about(b))}</span></button>`;
+const box = (cls, head, text, found = []) => `<div class="result ${cls}"><h3>${head}</h3>${text ? `<p>${text}</p>` : ''}${found.map(matchHtml).join('')}</div>`;
+let turn = 0, newIsbn = '';
+function showAdd(f) {
+  $('addForm').hidden = false;
+  $('aT').value = f.t || ''; $('aA').value = f.a || ''; $('aI').value = f.i || ''; $('aG').innerHTML = genreOptions(f.g || '');
+  $('aSimilar').innerHTML = '';
+}
+async function checkIsbn(isbn) {
+  const me = ++turn; newIsbn = isbn;
+  $('isbnIn').value = isbn; $('addForm').hidden = true;
+  const own = byIsbn(isbn);
+  if (own.length) { $('result').innerHTML = box('yes', 'Yes, you already have it', '', own); return; }
+  $('result').innerHTML = box('wait', 'Looking it up…', 'This barcode is not in your list yet, so I\'m checking its title.');
+  let d;
+  try { d = await lookup(isbn); }
+  catch (e) {
+    if (me !== turn) return;
+    $('result').innerHTML = box('maybe', "Couldn't look it up", 'This exact barcode is not in your list, but you may have another edition. Type the title below to check.');
+    showAdd({ i: isbn }); return;
+  }
+  if (me !== turn) return;
+  if (!d) {
+    $('result').innerHTML = box('maybe', 'Not found online', 'This exact barcode is not in your list, but you may have another edition. Type the title below to check.');
+    showAdd({ i: isbn }); return;
+  }
+  const { strong, weak } = similar(d.t, d.a), name = `<b>${esc(d.t)}</b>${d.a ? ' by ' + esc(d.a) : ''}`;
+  if (strong.length) {
+    $('result').innerHTML = box('yes', 'You already have this book', `${name}. It may be a different edition.`, strong) +
+      '<div class="btns"><button type="button" id="sameBtn">Same book: remember this barcode</button><button type="button" id="anywayBtn">Add it as another book</button></div>';
+    $('sameBtn').onclick = () => {
+      const b = strong[0]; change(b.id, { i: (b.i + ' ' + isbn).trim() });
+      $('result').innerHTML = box('no', 'Remembered', `Next time this barcode will find ${esc(b.t)}.`);
+    };
+    $('anywayBtn').onclick = () => showAdd({ ...d, i: isbn });
+    if (strong.length > 1) $('sameBtn').remove();       // can't tell which one it is
+    return;
+  }
+  $('result').innerHTML = weak.length ? box('maybe', 'Probably not, but check these', name + '. You have books with similar titles:', weak)
+    : box('no', "No, you don't have it", name);
+  showAdd({ ...d, i: isbn });
+}
+function checkTitle(text) {
+  turn++;
+  const terms = norm(text).split(' ').filter(Boolean);
+  if (!terms.length) return;
+  const hits = [...books.values()].filter(b => terms.every(t => b.find.includes(' ' + t)));
+  let near = hits;
+  if (!hits.length) {      // allow for a typing mistake in each longer word
+    const { strong, weak } = similar(text, '');
+    near = [...new Set([...strong, ...weak, ...[...books.values()].filter(b => { const have = b.find.split(' '); return terms.every(t => have.some(w => w.startsWith(t) || nearly(t, w))); })])];
+  }
+  $('result').innerHTML = near.length
+    ? box(hits.length ? 'yes' : 'maybe', hits.length ? `You have ${hits.length === 1 ? 'this' : hits.length + ' that match'}` : 'Perhaps one of these?', hits.length > 12 ? 'The first 12:' : '', near.slice(0, 12))
+    : box('no', 'Nothing in your list matches', 'Check the spelling. If it\'s a new book, add it below.');
+  showAdd({ t: text });
+}
+function check(text) {
+  const isbn = toIsbn(text), digits = text.replace(/[\s-]/g, '');
+  if (isbn) return checkIsbn(isbn);
+  if (/^\d{9,}X?$/i.test(digits)) {
+    turn++; $('addForm').hidden = true;
+    $('result').innerHTML = box('maybe', "That isn't a valid ISBN", 'Check the number: it should have 10 or 13 digits, and one may be mistyped.');
+    return;
+  }
+  checkTitle(text);
+}
+function openCheck() {
+  turn++; $('result').innerHTML = ''; $('addForm').hidden = true; $('isbnIn').value = ''; $('camHint').hidden = true;
+  $('checkDlg').showModal();
+}
+
+// ---- barcode reading ----
+// Reads an EAN-13 barcode (the kind on books) from one line of brightness values. Returns the 13 digits or ''.
+const LCODE = ['3211', '2221', '2122', '1411', '1132', '1231', '1114', '1312', '1213', '3112'].map(s => [...s].map(Number));
+const GCODE = LCODE.map(p => p.slice().reverse());
+const FIRST = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+function readLine(v) {
+  const n = v.length, half = Math.max(10, Math.round(n / 18)), sum = new Float64Array(n + 1);
+  let lo = 255, hi = 0;
+  for (let i = 0; i < n; i++) { sum[i + 1] = sum[i] + v[i]; if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; }
+  if (hi - lo < 30) return '';
+  const bias = (hi - lo) * .04, edge = [];
+  let prev = 0, black = false;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - half), b = Math.min(n, i + half + 1), d = v[i] - ((sum[b] - sum[a]) / (b - a) - bias);
+    if (d < 0 !== black) { edge.push(i ? i - 1 + prev / (prev - d || 1) : 0); black = !black; }
+    prev = d;
+  }
+  for (let e = 0; e + 59 < edge.length; e += 2) {           // each even edge starts a black bar
+    const m = (edge[e + 59] - edge[e]) / 95, run = j => edge[e + j + 1] - edge[e + j];
+    if (m < .9 || (e && edge[e] - edge[e - 1] < m * 4)) continue;
+    let ok = true, dark = 0, light = 0;
+    for (const j of [0, 1, 2, 27, 28, 29, 30, 31, 56, 57, 58]) {
+      const r = run(j) / m; if (r < .35 || r > 1.8) { ok = false; break; }
+      if (j % 2 === 0) dark += r; else light += r;
+    }
+    if (!ok) continue;
+    const grow = (dark / 6 - light / 5) / 2;                 // blur makes the bars look a little fat or thin
+    let digits = '', parity = '';
+    for (let k = 0; k < 12 && ok; k++) {
+      const at = k < 6 ? 3 + k * 4 : 8 + k * 4, w = [0, 1, 2, 3].map(q => run(at + q) / m + ((at + q) % 2 ? grow : -grow));
+      const total = w[0] + w[1] + w[2] + w[3]; let best = 9, next = 9, pick = 0, code = 'L';
+      for (const [name, set] of k < 6 ? [['L', LCODE], ['G', GCODE]] : [['L', LCODE]]) set.forEach((p, d) => {
+        let err = 0; for (let q = 0; q < 4; q++) err += (w[q] * 7 / total - p[q]) ** 2;
+        if (err < best) { next = best; best = err; pick = d; code = name; } else if (err < next) next = err;
+      });
+      if (best > 1.1 || next - best < .12) ok = false;
+      digits += pick; if (k < 6) parity += code;
+    }
+    const first = FIRST.indexOf(parity);
+    if (ok && first >= 0 && check13(first + digits) === +digits[11]) return first + digits;
+  }
+  return '';
+}
+const readBoth = v => readLine(v) || readLine(v.slice().reverse());
+// Undoes some of the blur of a barcode held too close: pushes each point away from the average of its neighbours.
+function sharpen(v, step, k) {
+  const out = new Float32Array(v.length);
+  for (let i = 0; i < v.length; i++) out[i] = v[i] + k * (v[i] - (v[Math.max(0, i - step)] + v[Math.min(v.length - 1, i + step)]) / 2);
+  return out;
+}
+// Tries lines across and down the picture, each read both ways round.
+function readImage(img, lines) {
+  const { data, width: w, height: h } = img, lum = (x, y) => { const i = (y * w + x) * 4; return data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11; };
+  const votes = {};
+  for (const down of [false, true]) {
+    const len = down ? h : w, wide = down ? w : h;
+    for (let k = 1; k <= lines; k++) {
+      const at = Math.min(wide - 2, Math.max(1, Math.round(wide * k / (lines + 1)))), v = new Float32Array(len);
+      for (let i = 0; i < len; i++) v[i] = down ? (lum(at - 1, i) + lum(at, i) + lum(at + 1, i)) / 3 : (lum(i, at - 1) + lum(i, at) + lum(i, at + 1)) / 3;
+      const code = readBoth(v) || readBoth(sharpen(v, 2, 1.5)) || readBoth(sharpen(v, 3, 3));
+      if (toIsbn(code)) votes[code] = (votes[code] || 0) + 1;
+    }
+  }
+  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0] || null;   // [code, number of lines that agreed]
+}
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+function grab(src, w, h, max, lines) {
+  const f = Math.min(1, max / Math.max(w, h));
+  canvas.width = Math.round(w * f); canvas.height = Math.round(h * f);
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  return readImage(ctx.getImageData(0, 0, canvas.width, canvas.height), lines);
+}
+
+let stream = null, camTurn = 0;
+function stopCam() {
+  camTurn++;
+  if (stream) for (const t of stream.getTracks()) t.stop();
+  stream = null; $('video').srcObject = null; $('cam').hidden = true; $('scanBtn').textContent = 'Scan the barcode';
+}
+function hint(t) { $('camHint').textContent = t; $('camHint').hidden = !t; }
+async function startCam() {
+  if (stream) { stopCam(); hint(''); return; }
+  $('result').innerHTML = ''; $('addForm').hidden = true;
+  const me = ++camTurn;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { hint('This browser can\'t use the camera here. Try "Use a photo of it", or type the ISBN.'); return; }
+  let got;
+  try { got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+  catch (e) {
+    hint(e.name === 'NotAllowedError' ? 'The camera is blocked for this page. Allow it in your phone\'s settings for this browser, or type the ISBN.'
+      : 'Could not start the camera. Try "Use a photo of it", or type the ISBN.');
+    return;
+  }
+  if (me !== camTurn) { got.getTracks().forEach(t => t.stop()); return; }     // closed while the phone was asking
+  stream = got;
+  const v = $('video'); v.srcObject = stream; $('cam').hidden = false; $('scanBtn').textContent = 'Stop scanning';
+  hint('Hold the barcode under the red line, about a hand\'s width away.');
+  try { await v.play(); } catch (e) {}
+  let native = null;
+  try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) native = new BarcodeDetector({ formats: ['ean_13'] }); } catch (e) {}
+  let last = '', other = false;
+  while (me === camTurn) {
+    let code = '', sure = false;
+    if (v.videoWidth) {
+      if (native) try { for (const c of await native.detect(v)) if (toIsbn(c.rawValue)) { code = c.rawValue; sure = true; } else other = true; } catch (e) { native = null; }
+      if (!code) { const hit = grab(v, v.videoWidth, v.videoHeight, 1280, 11); if (hit) { code = hit[0]; sure = hit[1] > 1; } }
+    }
+    if (me !== camTurn) return;
+    if (code && (sure || code === last)) { if (navigator.vibrate) navigator.vibrate(80); stopCam(); hint(''); checkIsbn(toIsbn(code)); return; }
+    if (other) { other = false; hint('That barcode isn\'t a book ISBN. Look for one starting 978 or 979.'); }
+    last = code || last;
+    await new Promise(r => setTimeout(r, 90));
+  }
+}
+async function readPhoto(file) {
+  stopCam(); $('addForm').hidden = true;
+  $('result').innerHTML = box('wait', 'Reading the photo…', '');
+  await new Promise(r => setTimeout(r, 30));
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    for (const max of [1600, 1000, 2600, 700]) {
+      const hit = grab(im, im.naturalWidth, im.naturalHeight, max, 45);
+      if (hit) { hint(''); checkIsbn(toIsbn(hit[0])); return; }
+    }
+    $('result').innerHTML = box('maybe', "Couldn't read a book barcode", 'Try again closer and straight on, or type the ISBN printed above it.');
+  } catch (e) { $('result').innerHTML = box('maybe', "Couldn't open that photo", 'Try another one, or type the ISBN.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+// ---- one book ----
+let editing = '';
+function openBook(id) {
+  const b = books.get(id); if (!b) return;
+  editing = id;
+  $('bT').value = b.t; $('bA').value = b.a; $('bG').innerHTML = genreOptions(b.g); $('bC').value = b.c || 1;
+  const list = b.i.split(' ').filter(Boolean);
+  $('bI').textContent = !list.length ? 'No ISBN known. Scan its barcode with "Do we have it?" to add one.'
+    : list.length < 4 ? 'ISBN ' + list.join(', ') : `Recognises ${list.length} ISBNs, for different editions.`;
+  if (!$('bookDlg').open) $('bookDlg').showModal();
+}
+
+// ---- CSV ----
+const HEAD = ['ID', 'Title', 'Author', 'Genre', 'Dan read', 'Sarah read', 'Copies', 'ISBNs', 'Added'];
+const csvCell = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+function toCsv() {
+  const rows = [...books.values()].sort((a, b) => a.st < b.st ? -1 : 1).map(b => [b.id, b.t, b.a, b.g, b.d ? 'Y' : '', b.s ? 'Y' : '', b.c,
+    b.i.split(' ').filter(Boolean).map(x => x.slice(0, 3) + '-' + x.slice(3)).join(' '), b.n].map(v => csvCell(String(v))).join(','));   // the dash stops Excel rounding a lone ISBN
+  return '\ufeff' + [HEAD.join(','), ...rows].join('\r\n');
+}
+function exportCsv() {
+  const name = `our-books-${today()}.csv`, file = new File([toCsv()], name, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^\ufeff/, '');
+  const sep = (text.split('\n')[0].match(/;/g) || []).length > 3 ? ';' : ',';     // some Excels save with semicolons
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function fromCsv(text) {
+  const [head, ...rows] = parseCsv(text), col = {};
+  HEAD.forEach(h => { col[h] = head.findIndex(x => x.trim().toLowerCase() === h.toLowerCase()); });
+  if (col.Title < 0) throw new Error('it has no Title column, so it doesn\'t look like a book list');
+  const get = (r, h) => (col[h] >= 0 && r[col[h]] || '').trim(), yes = v => /^(y|yes|true|1|x|✓)$/i.test(v) ? 'Y' : '', seen = new Set(), out = [];
+  for (const r of rows) {
+    const t = get(r, 'Title'); if (!t) continue;
+    let id = get(r, 'ID'); if (!id || seen.has(id)) id = newId() + out.length;
+    seen.add(id);
+    out.push({ id, t, a: get(r, 'Author'), g: get(r, 'Genre'), d: yes(get(r, 'Dan read')), s: yes(get(r, 'Sarah read')), c: String(parseInt(get(r, 'Copies')) || 1),
+      i: [...new Set(get(r, 'ISBNs').split(/[\s,;]+/).map(toIsbn).filter(Boolean))].join(' '), n: get(r, 'Added') });
+  }
+  if (!out.length) throw new Error('it has no books in it');
+  return out;
+}
+async function restore(file) {
+  const buf = await file.arrayBuffer(); let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+  const fresh = fromCsv(text);
+  if (!getKey()) throw new Error('enter the access key first');
+  if (syncing) throw new Error('the list is being updated, so try again in a few seconds');
+  if (books.size && !confirm(`Replace all ${books.size.toLocaleString()} books, for both of you, with the ${fresh.length.toLocaleString()} in ${file.name}?`)) return;
+  $('msg').textContent = `Loading ${fresh.length.toLocaleString()} books…`;
+  const before = books;
+  syncing = true;
+  try { books = new Map(fresh.map(b => [b.id, prep(b)])); await pushAll(); }
+  catch (e) { books = before; throw e; }
+  finally { syncing = false; }
+  pending = []; store(K.pending, pending);
+  for (const n of allFiles()) replace(n, '');
+  saveAll(); render(); setSync('Shared · list restored'); setTimeout(sync, 4000);
+  $('msg').textContent = `Done: ${books.size.toLocaleString()} books in the list.`;
+}
+
+// ---- events ----
+$('rows').addEventListener('click', e => {
+  const tr = e.target.closest('tr'), t = e.target.closest('.tick');
+  if (t) {
+    const b = books.get(tr.dataset.id), on = !b[t.dataset.k];
+    t.classList.toggle('on', on); t.setAttribute('aria-pressed', on);
+    change(b.id, { [t.dataset.k]: on ? 'Y' : '' }); summary();
+  } else if (e.target.closest('.title')) openBook(tr.dataset.id);
+});
+let timer;
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 150); });
+for (const id of ['fGenre', 'fRead', 'fSort']) $(id).addEventListener('change', () => render());
+$('main').addEventListener('scroll', () => { const m = $('main'); if (m.scrollTop + m.clientHeight > m.scrollHeight - 1500) more(); });
+$('checkBtn').addEventListener('click', openCheck);
+$('scanBtn').addEventListener('click', startCam);
+$('photoBtn').addEventListener('click', () => $('photo').click());
+$('photo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPhoto(f); });
+$('checkForm').addEventListener('submit', e => { e.preventDefault(); stopCam(); hint(''); $('isbnIn').blur(); check($('isbnIn').value.trim()); });
+$('result').addEventListener('click', e => { const m = e.target.closest('[data-open]'); if (m) openBook(m.dataset.open); });
+$('aSimilar').addEventListener('click', e => { const m = e.target.closest('[data-open]'); if (m) openBook(m.dataset.open); });
+let simTimer;
+for (const id of ['aT', 'aA']) $(id).addEventListener('input', () => {
+  clearTimeout(simTimer);
+  simTimer = setTimeout(() => {
+    const { strong, weak } = similar($('aT').value, $('aA').value), all = [...strong, ...weak];
+    $('aSimilar').innerHTML = all.length ? box(strong.length ? 'yes' : 'maybe', strong.length ? 'You may already have this' : 'Similar titles you have', '', all.slice(0, 5)) : '';
+  }, 250);
+});
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('aT').value.trim(), raw = $('aI').value.trim(), i = toIsbn(raw);
+  if (!t) { $('aT').focus(); return; }
+  if (raw && !i && !confirm('That ISBN doesn\'t look right. Add the book without it?')) return;
+  const same = similar(t, $('aA').value).strong;
+  if (same.length && !confirm(`You already have "${same[0].t}". Add this one as well?`)) return;
+  change(newId(), { t, a: $('aA').value.trim(), g: $('aG').value, i, c: '1', n: today() });
+  render(true); $('addForm').hidden = true; $('isbnIn').value = '';
+  $('result').innerHTML = box('no', 'Added', `${esc(t)} is now in your list.`);
+});
+$('bookForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const b = books.get(editing), f = {}, now = { t: $('bT').value.trim(), a: $('bA').value.trim(), g: $('bG').value, c: String(parseInt($('bC').value) || 1) };
+  if (!now.t) { $('bT').focus(); return; }
+  if (b) for (const k in now) if (now[k] !== b[k]) f[k] = now[k];
+  $('bookDlg').close();
+  if (Object.keys(f).length) { change(editing, f); render(true); }
+});
+$('delBtn').addEventListener('click', () => {
+  const b = books.get(editing); if (!b || !confirm(`Remove "${b.t}" from our books?`)) return;
+  $('bookDlg').close(); change(editing, { x: 'Y' }); render(true);
+  for (const m of document.querySelectorAll('[data-open]')) if (m.dataset.open === b.id) m.remove();
+});
+for (const d of document.querySelectorAll('dialog')) {
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => { if (d.id === 'checkDlg') { stopCam(); turn++; } });
+}
+$('moreBtn').addEventListener('click', () => { $('msg').textContent = ''; $('qrBox').hidden = true; $('moreDlg').showModal(); });
+$('exportBtn').addEventListener('click', exportCsv);
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await restore(f); } catch (err) { $('msg').textContent = 'Could not restore: ' + err.message + '.'; }
+});
+function setKey(key) {
+  try { localStorage.setItem(K.key, key); } catch (e) {}
+  shas = {}; setSync('Connecting…'); render(); sync();
+}
+$('keyBtn').addEventListener('click', () => {
+  const key = (prompt('Paste the access key:') || '').replace(/^.*#k=/, '').trim(); if (!key) return;
+  $('moreDlg').close(); setKey(key);
+});
+$('qrBtn').addEventListener('click', showQr);
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(getKey()); $('msg').textContent = 'Key copied. Now open the app from the Home Screen, tap Backup…, then Enter the access key, and paste.'; }
+  catch (e) { prompt('Copy this key:', getKey()); }
+});
+
+// ---- start ----
+for (const row of load(K.books, [])) { const b = {}; KEYS.forEach((k, i) => { b[k] = row[i]; }); books.set(b.id, prep(b)); }
+shas = load(K.shas, {}); pending = load(K.pending, []);
+render();
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); else sync(); });
+setInterval(() => { if (!document.hidden) sync(); }, 120000);
+addEventListener('online', () => sync());
+// Opened from the QR code: keep the key and take it out of the address bar.
+function keyFromLink() {
+  if (!location.hash.startsWith('#k=')) return false;
+  const key = decodeURIComponent(location.hash.slice(3)); history.replaceState(null, '', location.pathname); setKey(key);
+  return true;
+}
+addEventListener('hashchange', keyFromLink);
+if (!keyFromLink()) sync();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
