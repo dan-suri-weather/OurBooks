@@ -29,7 +29,10 @@
   }
   button, select, input { font: inherit; color: inherit; }
   header { background: var(--brand); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 12px 8px; }
-  h1 { margin: 0 0 8px; font-size: 1.3rem; }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .tabs button { flex: 1; min-height: 44px; padding: 6px 4px; border: 0; border-bottom: 4px solid transparent; border-radius: 8px 8px 0 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 15px; line-height: 1.2; }
+  .tabs button[aria-selected=true] { background: #fff; color: var(--ink); font-weight: 700; border-bottom-color: #ffd166; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .bar + .bar { margin-top: 8px; }
   .bar input, .bar select, .bar button { font-size: 16px; padding: 9px 10px; border-radius: 8px; border: 0; background: #fff; color: var(--ink); min-width: 0; }
@@ -49,6 +52,10 @@
   .tick.on { color: #fff; }
   .tick.on[data-k=d] { background: var(--dan); border-color: var(--dan); }
   .tick.on[data-k=s] { background: var(--sarah); border-color: var(--sarah); }
+  .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 7px; border-radius: 8px; color: #fff; background: var(--no); }
+  .badge.ask { background: var(--maybe); }
+  #rows.reads tr { cursor: pointer; }
+  #note { margin: 0; padding: 12px; background: #fff4d6; border-bottom: 1px solid var(--line); font-size: 15px; }
   #empty { padding: 28px 20px; text-align: center; color: var(--muted); }
   footer { font-size: 12px; color: var(--muted); text-align: center; padding: 5px 12px calc(env(safe-area-inset-bottom) + 5px); border-top: 1px solid var(--line); background: #f7f7f7; }
 
@@ -80,7 +87,12 @@
 <body>
 <header>
   <h1>Our Books</h1>
-  <div class="bar"><button id="checkBtn" class="main">Do we have it? Scan or add a book</button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="" aria-selected="true">Our books</button>
+    <button role="tab" data-tab="d" aria-selected="false">Dan's read list</button>
+    <button role="tab" data-tab="s" aria-selected="false">Sarah's read list</button>
+  </div>
+  <div class="bar" id="checkBar"><button id="checkBtn" class="main">Do we have it? Scan or add a book</button></div>
   <div class="bar"><input id="q" type="search" placeholder="Search title, author or ISBN" aria-label="Search" autocomplete="off" autocorrect="off"></div>
   <div class="bar">
     <select id="fGenre" aria-label="Genre"></select>
@@ -90,16 +102,23 @@
       <option value="s1">Sarah has read</option><option value="s0">Sarah hasn't read</option>
       <option value="b1">Both have read</option><option value="b0">Neither has read</option>
     </select>
+    <select id="fHave" aria-label="In our books or not" hidden>
+      <option value="">All books read</option><option value="y">We have it</option>
+      <option value="?">To check</option><option value="n">Not in our books</option>
+    </select>
     <select id="fSort" aria-label="Sort by">
       <option value="t">Sort: title</option><option value="a">Sort: author</option><option value="n">Sort: newest added</option>
     </select>
     <button id="moreBtn">Backup…</button>
+    <button id="grBtn" hidden>Load Goodreads file</button>
+    <input id="grFile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
   </div>
   <div class="small"><span id="summary"></span><br><span id="sync" role="status"></span></div>
 </header>
 <main id="main">
+  <p id="note" role="status" hidden></p>
   <table>
-    <thead><tr><th>Book</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr></thead>
+    <thead id="thead"></thead>
     <tbody id="rows"></tbody>
   </table>
   <div id="empty" hidden></div>
@@ -147,10 +166,21 @@
   </form>
 </dialog>
 
+<dialog id="readDlg" aria-labelledby="readH">
+  <div class="dhead"><h2 id="readH">Book read</h2><button data-close>Close</button></div>
+  <div class="dbody">
+    <p id="rAbout" style="margin-top:0"></p>
+    <div id="rMatch"></div>
+    <label for="rFind">Find it in our books</label>
+    <input id="rFind" type="search" autocomplete="off" autocorrect="off" placeholder="Title or author">
+    <div id="rFound"></div>
+  </div>
+</dialog>
+
 <dialog id="moreDlg" aria-labelledby="moreH">
   <div class="dhead"><h2 id="moreH">Backup and sharing</h2><button data-close>Close</button></div>
   <div class="dbody">
-    <p style="margin-top:0">Saves the whole list, with ticks, as a file you can keep or open in Excel.</p>
+    <p style="margin-top:0">Saves the whole list, with ticks, as a file you can keep or open in Excel. The two read lists aren't in it, because Goodreads has them.</p>
     <div class="btns" style="margin-top:0"><button id="exportBtn" class="go">Back up to .csv</button></div>
     <p>Replaces the whole list with the one in a .csv backup.</p>
     <div class="btns" style="margin-top:0"><button id="importBtn">Restore from .csv</button></div>
@@ -175,10 +205,15 @@ const GENRES = ['Art & Photography', 'Biography', 'Boxing', "Children's & Young 
   'Crime & Thrillers', 'Earth & Oceans', 'Falklands', 'Fiction & Classics', 'Football', 'History & Politics', 'Hobbies, Crafts & Lego',
   'Language & Reference', 'Maps & Walking', 'Penguin', 'Polar', 'Sci-Fi & Fantasy', 'Science & Maths', 'Space', 'Sport', 'Trains', 'Travel', 'Weather'];
 const KEYS = ['id', 't', 'a', 'g', 'd', 's', 'c', 'i', 'n'];
-const K = { books: 'ob.books', shas: 'ob.shas', pending: 'ob.pending', key: 'ob.key' };
+const RKEYS = ['id', 't', 'a', 'i', 'y', 'p', 'r', 'm'];
+const NAME = { d: 'Dan', s: 'Sarah' };
+const K = { books: 'ob.books', reads: 'ob.reads', shas: 'ob.shas', pending: 'ob.pending', key: 'ob.key' };
 const PAGE = 120;
 
 let books = new Map();      // id -> {id, t title, a author, g genre, d Dan read, s Sarah read, c copies, i isbns, n added}
+// Read lists from Goodreads. id starts gd (Dan) or gs (Sarah) -> {id, t, a, i isbn, y date read, p date added, r stars, m match}
+// m: the id of our book, '?' + id if unsure, '-' if you said it isn't ours, '' if nothing like it was found
+let reads = new Map(), tab = '';
 let shas = {}, pending = [];  // pending: changes not yet on the shared list, [{id, f: {field: value}}]
 let list = [], shown = 0;
 
@@ -189,7 +224,8 @@ function store(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
   catch (e) { setSync('Could not save on this device: ' + e.message); return false; }
 }
-const saveBooks = () => store(K.books, [...books.values()].map(b => KEYS.map(k => b[k])));
+const isRead = id => /^g[ds]/.test(id), mapOf = id => isRead(id) ? reads : books, keysOf = id => isRead(id) ? RKEYS : KEYS;
+const saveBooks = () => store(K.books, [...books.values()].map(b => KEYS.map(k => b[k]))) && store(K.reads, [...reads.values()].map(b => RKEYS.map(k => b[k])));
 
 // ---- words and matching ----
 const norm = s => String(s || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -199,6 +235,7 @@ const LITTLE = new Set('the a an of and in on to for de het een van en le la les
 const words = s => norm(s).split(' ').filter(w => w && !LITTLE.has(w));
 const sortTitle = s => norm(s).replace(/^(the|a|an|de|het|een|le|la|les)\s+(?=\S)/, '');
 function surnames(a) {
+  if (/\bhmso\b|met(eorological)? office|^great britain$/i.test(a)) return ['hmso'];
   return String(a || '').replace(/\(.*?\)/g, '').split(/&|,| and | with /).map(p => norm(p).split(' ').pop()).filter(w => w.length > 1 && w !== 'others');
 }
 function prep(b) {
@@ -216,11 +253,11 @@ function differs(t1, t2) {
   return numbers(t1) !== numbers(t2) && !(a.length !== b.length && (!a.length || !b.length));
 }
 // Books that look like this title. strong: same main title and author (or no author to compare); weak: only similar.
-function similar(title, author) {
+function similar(title, author, pool = books.values()) {
   const nt = norm(title), mt = mainTitle(title), w = words(title), sn = surnames(author), strong = [], weak = [];
   if (!mt) return { strong, weak };
   const wm = words(mt);
-  for (const b of books.values()) {
+  for (const b of pool) {
     const same = b.mt === mt || b.nt === nt;
     const starts = !same && wm.length > 1 && (b.nt + ' ').startsWith(mt + ' ') || !same && b.mt.split(' ').length > 2 && (nt + ' ').startsWith(b.mt + ' ');
     const both = w.filter(x => b.w.has(x)).length;
@@ -257,8 +294,52 @@ function toIsbn(s) {
 }
 const byIsbn = isbn => [...books.values()].filter(b => b.i.includes(isbn));
 
+// ---- matching a read list to our books ----
+// Finds the book of ours that a Goodreads entry is. Returns its id, '?' + id if it only might be, or ''.
+const squeeze = t => words(t).join('');
+function maybeSame(r, pool) {       // same writer and nearly the same title, allowing for spelling mistakes in either
+  const sn = surnames(r.a), w = words(r.t), mw = words(mainTitle(r.t)), has = (all, x) => all.some(y => x === y || nearly(x, y));
+  return pool.filter(b => {
+    if (!b.sn.some(x => has(sn, x))) return false;
+    const own = words(b.mt), full = [...b.w], inside = (few, all) => few.length && few.join('').length > 5 && few.every(x => has(all, x));
+    return inside(own, w) || inside(mw, full) || squeeze(b.mt) === squeeze(mainTitle(r.t));
+  });
+}
+function candidates(r, pool = [...books.values()]) {
+  const { strong, weak } = similar(r.t, r.a, pool), nt = norm(r.t), sn = surnames(r.a);
+  const near = weak.filter(b => b.sn.some(x => sn.includes(x)) || (b.nt === nt && words(r.t).length > 2));
+  const known = strong.filter(b => b.sn.length || words(b.mt).length > 1);
+  return [...new Set([...known, ...near, ...maybeSame(r, pool)])];
+}
+function matchRead(r, pool = [...books.values()]) {
+  const own = r.i ? pool.filter(b => b.i.includes(r.i)) : [], nt = norm(r.t), mt = mainTitle(r.t);
+  if (own.length) return (own.find(b => b.nt === nt) || own.find(b => b.mt === mt) || own[0]).id;
+  const c = candidates(r, pool), sn = surnames(r.a), sure = similar(r.t, r.a, pool).strong.filter(b => b.sn.some(x => sn.includes(x)));
+  const full = sure.filter(b => b.nt === nt), main = sure.filter(b => b.mt === mt);
+  if (full.length) return full[0].id;
+  if (main.length === 1 && sure.length === 1) return main[0].id;
+  return c.length ? '?' + c[0].id : '';
+}
+const ours = r => books.get(r.m);
+const state = r => ours(r) ? 'y' : r.m[0] === '?' && books.has(r.m.slice(1)) ? '?' : 'n';
+const listOf = who => [...reads.values()].filter(r => r.id[1] === who);
+// The changes needed to say which of our books an entry is ('-' for none). Moves the tick along with it.
+function linkTo(r, m) {
+  const who = r.id[1], was = ours(r), out = [{ id: r.id, f: { m } }];
+  if (was && was.id !== m && was[who] && !listOf(who).some(x => x !== r && x.m === was.id)) out.push({ id: was.id, f: { [who]: '' } });
+  if (books.has(m) && !books.get(m)[who]) out.push({ id: m, f: { [who]: 'Y' } });
+  return out;
+}
+
 // ---- list ----
+const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
+function visibleReads() {
+  const raw = $('q').value.trim(), isbn = toIsbn(raw), terms = norm(raw).split(' ').filter(Boolean), have = $('fHave').value, sort = $('fSort').value;
+  return listOf(tab).filter(r => (!have || state(r) === have) && (isbn ? r.i === isbn : terms.every(t => r.find.includes(' ' + t) || (t.length > 3 && r.find.includes(t)))))
+    .sort((x, y) => sort === 'n' ? cmp(y.y || y.p, x.y || x.p) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
+}
 function visible() {
+  if (tab) return visibleReads();
   const raw = $('q').value.trim(), isbn = toIsbn(raw), terms = norm(raw).split(' ').filter(Boolean);
   const g = $('fGenre').value, r = $('fRead').value, sort = $('fSort').value;
   const out = [...books.values()].filter(b => {
@@ -269,29 +350,39 @@ function visible() {
     }
     return isbn ? b.i.includes(isbn) : terms.every(t => b.find.includes(' ' + t) || (t.length > 3 && b.find.includes(t)));
   });
-  const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
   return out.sort((x, y) => sort === 'n' ? cmp(y.n, x.n) || cmp(x.st, y.st) : sort === 'a' ? cmp(x.sa, y.sa) : cmp(x.st, y.st));
 }
 const about = b => [b.a, b.g, +b.c > 1 ? b.c + ' copies' : ''].filter(Boolean).join(' · ');
 const tick = (b, k, who) => `<td class="who"><button class="tick ${b[k] ? 'on' : ''}" data-k="${k}" aria-pressed="${!!b[k]}" aria-label="${who} has read ${esc(b.t)}">✓</button></td>`;
 const rowHtml = b => `<tr data-id="${esc(b.id)}"><td><button class="title"><b>${esc(b.t)}</b><span class="sub">${esc(about(b))}</span></button></td>${tick(b, 'd', 'Dan')}${tick(b, 's', 'Sarah')}</tr>`;
+const niceDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const aboutRead = r => [r.a, r.y ? 'read ' + niceDate(r.y) : '', +r.r ? '★'.repeat(+r.r) : ''].filter(Boolean).join(' · ');
+const BADGE = { y: '<span class="badge">Ours</span>', '?': '<span class="badge ask">Check</span>', n: '' };
+const readHtml = r => `<tr data-id="${esc(r.id)}"><td colspan="2"><button class="title"><b>${esc(r.t)}</b><span class="sub">${esc(aboutRead(r))}</span></button></td><td class="who">${BADGE[state(r)]}</td></tr>`;
 
 function render(keepPlace) {
+  $('thead').innerHTML = tab ? '<tr><th colspan="2">Book read</th><th class="who">In our books</th></tr>' : '<tr><th>Book</th><th class="who">Dan read</th><th class="who">Sarah read</th></tr>';
+  $('rows').className = tab ? 'reads' : '';
   const top = $('main').scrollTop, had = shown;
   list = visible(); shown = 0; $('rows').innerHTML = '';
   more(keepPlace ? Math.max(had, PAGE) : PAGE);
   $('main').scrollTop = keepPlace ? top : 0;
   $('empty').hidden = list.length > 0;
-  $('empty').textContent = books.size ? 'No books match.' : !getKey()
+  $('empty').textContent = tab && books.size ? (listOf(tab).length ? 'No books match.' : `Nothing here yet. Tap "Load Goodreads file" and pick ${NAME[tab]}'s Goodreads export.`) : books.size ? 'No books match.' : !getKey()
     ? 'Tap Backup… and enter the access key to see the books.' : 'No books yet. Tap Backup… to load a list from a .csv file.';
   fillGenreFilter(); summary();
 }
 function more(n = PAGE) {
   if (shown >= list.length) return;
-  $('rows').insertAdjacentHTML('beforeend', list.slice(shown, shown + n).map(rowHtml).join(''));
+  $('rows').insertAdjacentHTML('beforeend', list.slice(shown, shown + n).map(tab ? readHtml : rowHtml).join(''));
   shown = Math.min(shown + n, list.length);
 }
 function summary() {
+  if (tab) {
+    const all = listOf(tab), n = k => all.filter(r => state(r) === k).length;
+    $('summary').textContent = `${NAME[tab]} has read ${all.length.toLocaleString()} · ${n('y')} in our books · ${n('?')} to check` + (list.length !== all.length ? ` · showing ${list.length}` : '');
+    return;
+  }
   let d = 0, s = 0;
   for (const b of books.values()) { if (b.d) d++; if (b.s) s++; }
   $('summary').textContent = `${books.size.toLocaleString()} books · Dan has read ${d.toLocaleString()} · Sarah has read ${s.toLocaleString()}` +
@@ -309,16 +400,22 @@ const genreOptions = sel => '<option value="">Choose…</option>' + genres().map
 
 // ---- changes ----
 function apply(id, f) {
-  if (f.x) { books.delete(id); return; }
+  if (f.x) { mapOf(id).delete(id); return; }
+  if (isRead(id)) {
+    const r = reads.get(id) || (f.t ? { id, t: '', a: '', i: '', y: '', p: '', r: '', m: '' } : null);
+    if (r) reads.set(id, prep(Object.assign(r, f)));
+    return;
+  }
   const b = books.get(id) || (f.t && 'n' in f ? { id, t: '', a: '', g: '', d: '', s: '', c: '1', i: '', n: '' } : null);
   if (!b) return;
   Object.assign(b, f); books.set(id, prep(b));
 }
-function change(id, f) {
-  apply(id, f); saveBooks();
-  pending.push({ id, f }); store(K.pending, pending);
+function changes(all) {
+  for (const c of all) apply(c.id, c.f);
+  saveBooks(); pending.push(...all); store(K.pending, pending);
   sync();
 }
+const change = (id, f) => changes([{ id, f }]);
 const newId = () => 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
@@ -331,12 +428,12 @@ async function api(path, method = 'GET', body, raw) {
   if (!r.ok) throw Object.assign(new Error('GitHub replied ' + r.status), { status: r.status });
   return raw ? r.text() : r.json();
 }
-function fileOf(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'books-' + String(h % FILES).padStart(2, '0') + '.json'; }
+function fileOf(id) { if (isRead(id)) return 'read-' + id[1] + '.json'; let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'books-' + String(h % FILES).padStart(2, '0') + '.json'; }
 const allFiles = () => Array.from({ length: FILES }, (_, i) => 'books-' + String(i).padStart(2, '0') + '.json');
 // One book per line, so GitHub's history shows what changed.
 function fileText(name) {
-  const rows = [...books.values()].filter(b => fileOf(b.id) === name).sort((x, y) => x.id < y.id ? -1 : 1);
-  return '[\n' + rows.map(b => JSON.stringify(KEYS.map(k => b[k]))).join(',\n') + '\n]\n';
+  const rows = [...books.values(), ...reads.values()].filter(b => fileOf(b.id) === name).sort((x, y) => x.id < y.id ? -1 : 1);
+  return '[\n' + rows.map(b => JSON.stringify(keysOf(b.id).map(k => b[k]))).join(',\n') + '\n]\n';
 }
 const base64 = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
 const replaced = new Map();    // versions this device has just replaced: GitHub can go on listing them for a few seconds
@@ -347,7 +444,7 @@ function replace(name, sha) {
 }
 
 async function listFiles() {
-  try { return (await api('/contents/list')).filter(f => /^books-\d+\.json$/.test(f.name)); }
+  try { return (await api('/contents/list')).filter(f => /^(books-\d+|read-[ds])\.json$/.test(f.name)); }
   catch (e) { if (e.status !== 404) throw e; }
   await api('');               // tells an empty repository from a key that can't open it
   return [];
@@ -355,13 +452,13 @@ async function listFiles() {
 // Fetches the files that changed since last time. Returns true if any did, null if there is no shared list yet.
 async function pull() {
   const files = await listFiles();
-  if (!files.length) return null;
+  if (!files.some(f => f.name.startsWith('books'))) return null;
   const fresh = files.filter(f => f.sha !== shas[f.name] && !(Date.now() - replaced.get(f.sha) < 30000));
   const texts = await Promise.all(fresh.map(f => api('/git/blobs/' + f.sha, 'GET', null, true)));
   const rows = texts.map(t => JSON.parse(t));      // all must be readable before anything here is touched
   fresh.forEach((f, i) => {
-    for (const b of [...books.values()]) if (fileOf(b.id) === f.name) books.delete(b.id);
-    for (const row of rows[i]) { const b = {}; KEYS.forEach((k, j) => { b[k] = String(row[j] ?? ''); }); books.set(b.id, prep(b)); }
+    for (const b of [...books.values(), ...reads.values()]) if (fileOf(b.id) === f.name) mapOf(b.id).delete(b.id);
+    for (const row of rows[i]) { const b = {}; keysOf(row[0]).forEach((k, j) => { b[k] = String(row[j] ?? ''); }); mapOf(b.id).set(b.id, prep(b)); }
     shas[f.name] = f.sha;
   });
   for (const c of pending) apply(c.id, c.f);       // keep changes made here that haven't been sent yet
@@ -387,6 +484,7 @@ async function sync() {
       if (got === null) { setSync('The shared list is empty. Tap Backup… and Restore from .csv to fill it.'); return; }
       if (got) { saveAll(); render(true); }
       if (!pending.length) break;
+      if (pending.length > 20) setSync(`Sending ${pending.length} changes to the shared list…`);
       try { await push(); saveAll(); break; }
       catch (e) {                                   // someone else changed the same file in between: fetch it and try again
         if ((e.status !== 409 && e.status !== 422) || go > 4) throw e;
@@ -753,9 +851,86 @@ function fromCsv(text) {
   if (!out.length) throw new Error('it has no books in it');
   return out;
 }
+async function readText(file) {
+  const buf = await file.arrayBuffer();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+// ---- Goodreads files ----
+// Dates come as 2026/12/31 from Goodreads, or 31/12/2026 if the file has been saved in Excel.
+function isoDate(s) {
+  const [a, b, c] = s.trim().split(/[\/-]/); if (!c) return '';
+  const p = x => x.padStart(2, '0');
+  return a.length === 4 ? `${a}-${p(b)}-${p(c)}` : `${c.length === 2 ? '20' + c : c}-${p(b)}-${p(a)}`;
+}
+function fromGoodreads(text, who) {
+  const [head, ...rows] = parseCsv(text), at = h => head.findIndex(x => x.trim() === h), shelf = at('Exclusive Shelf'), T = at('Title');
+  if (T < 0 || shelf < 0) throw new Error("that doesn't look like a Goodreads export");
+  const get = (r, h) => at(h) < 0 ? '' : (r[at(h)] || '').replace(/\s+/g, ' ').trim(), out = new Map();
+  for (const r of rows) {
+    if ((r[shelf] || '').trim() !== 'read' || !(r[T] || '').trim()) continue;       // leaves out "to read" and "currently reading"
+    const t = get(r, 'Title').replace(/\s*\([^()]*#[^()]*\)$/, '') || get(r, 'Title');   // without "(Series name, #2)"
+    const a = get(r, 'Author'), code = /^\d+$/.test((r[0] || '').trim()) ? r[0].trim() : (norm(t) + norm(a)).replace(/ /g, '');
+    out.set('g' + who + code, { t, a, i: toIsbn(get(r, 'ISBN13')) || toIsbn(get(r, 'ISBN')), y: isoDate(get(r, 'Date Read')), p: isoDate(get(r, 'Date Added')), r: String(parseInt(get(r, 'My Rating')) || '') });
+  }
+  if (!out.size) throw new Error('it has no books marked as read');
+  return out;
+}
+async function importReads(file, who) {
+  const name = NAME[who], other = NAME[who === 'd' ? 's' : 'd'], fresh = fromGoodreads(await readText(file), who);
+  if (!books.size) throw new Error('load our books first');
+  const old = listOf(who), gone = old.filter(r => !fresh.has(r.id)), added = [...fresh.keys()].filter(id => !reads.has(id)).length;
+  const wrong = new RegExp(other, 'i').test(file.name) && !new RegExp(name, 'i').test(file.name);
+  if (!confirm((wrong ? `CAREFUL: this file is named after ${other}, but this is ${name}'s list.\n\n` : '') +
+    `Load ${fresh.size.toLocaleString()} books from ${file.name} into ${name}'s read list?` +
+    (old.length ? `\n\n${added} new, ${gone.length} no longer in the file (these come off the read list).` : '') + '\n\nThe ones in our books get ticked as read.')) return;
+  note('Matching…'); await new Promise(r => setTimeout(r, 30));
+  const all = gone.map(r => ({ id: r.id, f: { x: 'Y' } })), pool = [...books.values()], ticked = new Set();
+  for (const [id, f] of fresh) {
+    const was = reads.get(id), m = was && (was.m === '-' || ours(was)) ? was.m : matchRead(f, pool), full = { ...f, m };
+    const diff = {}; for (const k in full) if (!was || was[k] !== full[k]) diff[k] = full[k];
+    if (Object.keys(diff).length) all.push({ id, f: diff });
+    const b = books.get(m); if (b && !b[who]) ticked.add(m);
+  }
+  for (const id of ticked) all.push({ id, f: { [who]: 'Y' } });
+  if (all.length) changes(all);
+  render();
+  const n = k => listOf(who).filter(r => state(r) === k).length;
+  note(`${name} has read ${fresh.size.toLocaleString()} books. ${n('y')} are in our books and ticked. ` + (n('?') ? `${n('?')} might be ours: choose "To check" to go through them.` : ''));
+}
+function note(t) { $('note').textContent = t; $('note').hidden = !t; }
+
+let reading = '';
+const linkHtml = b => matchHtml(b).replace('data-open', 'data-link');
+function openRead(id) {
+  const r = reads.get(id); if (!r) return;
+  reading = id;
+  const b = ours(r), st = state(r), who = NAME[id[1]];
+  $('readH').textContent = 'Read by ' + who;
+  $('rAbout').innerHTML = `<b>${esc(r.t)}</b><br>${esc(aboutRead(r))}`;
+  const guess = st === '?' ? [books.get(r.m.slice(1)), ...candidates(r)].filter((x, i, l) => l.indexOf(x) === i).slice(0, 5) : [];
+  $('rMatch').innerHTML = b ? box('no', 'In our books', '') .replace('</h3>', '</h3>' + matchHtml(b)) + '<div class="btns"><button id="rNo">That\'s not the same book</button></div>'
+    : guess.length ? box('maybe', guess.length > 1 ? 'Is it one of these?' : 'Is it this one?', 'Tap the one that\'s the same book.') .replace(/<\/div>$/, guess.map(linkHtml).join('') + '</div>') + '<div class="btns"><button id="rNo">No, it\'s not in our books</button></div>'
+    : '<p class="hint">Not in our books.</p>';
+  $('rFind').value = ''; $('rFound').innerHTML = '';
+  if (!$('readDlg').open) $('readDlg').showModal();
+}
+function decide(m) {
+  const r = reads.get(reading), after = list.slice(list.indexOf(r) + 1).find(x => state(x) === '?');
+  changes(linkTo(r, m)); render(true);
+  if ($('fHave').value === '?' && after) openRead(after.id); else $('readDlg').close();       // straight on to the next one to check
+}
+function setTab(t) {
+  tab = t; note('');
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t);
+  for (const id of ['checkBar', 'fGenre', 'fRead', 'moreBtn']) $(id).hidden = !!t;
+  for (const id of ['fHave', 'grBtn']) $(id).hidden = !t;
+  $('fSort').options[2].text = t ? 'Sort: latest read' : 'Sort: newest added';
+  $('fSort').value = t ? 'n' : 't'; $('fHave').value = ''; $('q').value = '';
+  render();
+}
+
 async function restore(file) {
-  const buf = await file.arrayBuffer(); let text;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+  const text = await readText(file);
   const fresh = fromCsv(text);
   if (!getKey()) throw new Error('enter the access key first');
   if (syncing) throw new Error('the list is being updated, so try again in a few seconds');
@@ -766,7 +941,7 @@ async function restore(file) {
   try { books = new Map(fresh.map(b => [b.id, prep(b)])); await pushAll(); }
   catch (e) { books = before; throw e; }
   finally { syncing = false; }
-  pending = []; store(K.pending, pending);
+  pending = pending.filter(c => isRead(c.id)); store(K.pending, pending);
   for (const n of allFiles()) replace(n, '');
   saveAll(); render(); setSync('Shared · list restored'); setTimeout(sync, 4000);
   $('msg').textContent = `Done: ${books.size.toLocaleString()} books in the list.`;
@@ -779,7 +954,24 @@ $('rows').addEventListener('click', e => {
     const b = books.get(tr.dataset.id), on = !b[t.dataset.k];
     t.classList.toggle('on', on); t.setAttribute('aria-pressed', on);
     change(b.id, { [t.dataset.k]: on ? 'Y' : '' }); summary();
-  } else if (e.target.closest('.title')) openBook(tr.dataset.id);
+  } else if (tab && tr) openRead(tr.dataset.id);
+  else if (e.target.closest('.title')) openBook(tr.dataset.id);
+});
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
+$('fHave').addEventListener('change', () => render());
+$('grBtn').addEventListener('click', () => $('grFile').click());
+$('grFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await importReads(f, tab); } catch (err) { note('Could not load it: ' + err.message + '.'); }
+});
+$('readDlg').addEventListener('click', e => {
+  const l = e.target.closest('[data-link]'), o = e.target.closest('[data-open]');
+  if (l) decide(l.dataset.link); else if (e.target.id === 'rNo') decide('-'); else if (o) { $('readDlg').close(); openBook(o.dataset.open); }
+});
+$('rFind').addEventListener('input', () => {
+  const terms = norm($('rFind').value).split(' ').filter(Boolean);
+  const hits = terms.join('').length > 1 ? [...books.values()].filter(b => terms.every(t => b.find.includes(' ' + t))).slice(0, 8) : [];
+  $('rFound').innerHTML = hits.map(b => linkHtml(b).replace('class="match"', 'class="match" style="border:1px solid #8a8a8a"')).join('') || (terms.length ? '<p class="hint">Nothing matches.</p>' : '');
 });
 let timer;
 $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 150); });
@@ -807,7 +999,13 @@ $('addForm').addEventListener('submit', e => {
   if (raw && !i && !confirm('That ISBN doesn\'t look right. Add the book without it?')) return;
   const same = similar(t, $('aA').value).strong;
   if (same.length && !confirm(`You already have "${same[0].t}". Add this one as well?`)) return;
-  change(newId(), { t, a: $('aA').value.trim(), g: $('aG').value, i, c: '1', n: today() });
+  const id = newId(), f = { t, a: $('aA').value.trim(), g: $('aG').value, i, c: '1', n: today() };
+  const all = [{ id, f }], pool = [prep({ id, d: '', s: '', ...f })];
+  for (const r of reads.values()) if (!r.m) {          // already on a read list, perhaps as a borrowed copy
+    const m = matchRead(r, pool); if (!m) continue;
+    all.push({ id: r.id, f: { m } }); if (m === id) f[r.id[1]] = 'Y';
+  }
+  changes(all);
   render(true); $('addForm').hidden = true; $('isbnIn').value = '';
   $('result').innerHTML = box('no', 'Added', `${esc(t)} is now in your list.`);
 });
@@ -850,6 +1048,7 @@ $('copyBtn').addEventListener('click', async () => {
 });
 
 // ---- start ----
+for (const row of load(K.reads, [])) { const r = {}; RKEYS.forEach((k, i) => { r[k] = row[i]; }); reads.set(r.id, prep(r)); }
 for (const row of load(K.books, [])) { const b = {}; KEYS.forEach((k, i) => { b[k] = row[i]; }); books.set(b.id, prep(b)); }
 shas = load(K.shas, {}); pending = load(K.pending, []);
 render();
